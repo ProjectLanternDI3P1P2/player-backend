@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.11.0](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/v1.10.0...v1.11.0) (2026-12-16)
+
+
+### Added
+
+* **player:** verify hero ownership and run participation for Reward ([c3c47f0](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/c3c47f0af8904005e9f2fb88d9d46ac99f2ddd94))
+* **player:** verify hero ownership and run participation for Reward ([585f12e](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/585f12e83b08a26d26c8fa04f6911ec1893d7891))
+
 ## [1.10.0](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/v1.9.0...v1.10.0) (2026-12-16)
 
 
