@@ -1,5 +1,18 @@
 # Changelog
 
+## [8.0.0](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/contracts-v7.0.0...contracts-v8.0.0) (2026-12-16)
+
+
+### Added
+
+* **player:** abandon and resume game ([5d26a36](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/5d26a361b84acd0c1e201d5643d272a593cd19c8))
+* **player:** abandon and resume game ([63f3a21](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/63f3a2152f6ae684e86d523b443e604c383e2f14))
+
+
+### Fixed
+
+* **player:** consume Dungeon.Contracts 11 and prepare Player.Contracts 8 ([5a915b1](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/5a915b167bc49ea2eea69c9a8a93188263946b8e))
+
 ## [7.0.0](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/contracts-v6.0.0...contracts-v7.0.0) (2026-12-14)
 
 
