@@ -1,5 +1,36 @@
 # Changelog
 
+## [1.10.0](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/v1.9.0...v1.10.0) (2026-12-16)
+
+
+### Added
+
+* **player:** abandon and resume game ([5d26a36](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/5d26a361b84acd0c1e201d5643d272a593cd19c8))
+* **player:** abandon and resume game ([63f3a21](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/63f3a2152f6ae684e86d523b443e604c383e2f14))
+* **session:** enforce session state machine and expose lifecycle timestamps ([1ae4808](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/1ae48083f3bf561a9d1293e8235964d2686cd647))
+
+
+### Fixed
+
+* **player:** consume Dungeon.Contracts 11 and prepare Player.Contracts 8 ([5a915b1](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/5a915b167bc49ea2eea69c9a8a93188263946b8e))
+* **player:** send the authenticated requester and session creator to Dungeon ([1919501](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/19195017df449eb43c05c5baee35ffa666ee863b))
+* **player:** send the authenticated requester and session creator to Dungeon ([f844985](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/f844985a88eba516ed4602bb770115a376fcc515))
+* **player:** use generated run start identities from Dungeon.Contracts 10 ([6bccace](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/6bccace683b64105a11d9ced2c39bc75bf20f231))
+* **player:** use generated run start identities from Dungeon.Contracts 10 ([dc64db1](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/dc64db10d1ed8af2a94774729ee2992574233c96))
+* **player:** use the gateway user id as the id of new players ([b263a47](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/b263a479062a3d501e00e79751880a608a764aec))
+* **player:** use the gateway user id as the id of new players ([a8944ab](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/a8944ab4101b3f0f6bd7c0c1418fcff7e818c767))
+* **player:** version contrat ([e91b9a6](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/e91b9a62997b517490680d72a2867dc94a6b7a51))
+* **player:** version contrat ([776fd80](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/776fd8046b86fd6e31dcfbea7f97bf5075cdafc1))
+* **session:** close a lost run as Defeated instead of Failed ([deb9f56](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/deb9f5622f18ebca6a20177f333cf1917582f6aa))
+* **session:** make the lifecycle migration replayable and rolling-deploy safe ([7650765](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/76507659dfbcd1bc4f10f1541cf8857aff4663f1))
+* **session:** migrate existing defeats and drop the created_at default ([e630fae](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/e630fae1deabdddacb1a8b2a2c79ccad9cbee680))
+
+
+### Changed
+
+* **session:** make Close the only way to end a session and drop the unused repair ([7c96867](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/7c968679ee5896f2f03e09ff122d135735ee8c92))
+* **session:** record unchanged-status facts only on the current status ([40212bb](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/40212bbbb3f0798a6306bf1fe3b4432715b7b1e5))
+
 ## [1.9.0](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/v1.8.0...v1.9.0) (2026-12-15)
 
 
