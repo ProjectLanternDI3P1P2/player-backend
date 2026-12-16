@@ -2,13 +2,17 @@ using FluentAssertions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using Npgsql;
 using Player.Application.Abstractions;
 using Player.Application.Features.GameSessionUseCase;
+using Player.Application.Features.GameSessionUseCase.AbandonSession;
 using Player.Application.Features.GameSessionUseCase.CreateSoloLobby;
+using Player.Application.Ports;
 using Player.Domain.Entities;
 using Player.Domain.Enums;
 using Player.Domain.Exceptions;
+using Player.Domain.Services;
 using Player.Infrastructure.Persistence;
 using Player.Infrastructure.Persistence.Configurations;
 using Player.Infrastructure.Persistence.Repositories;
@@ -154,6 +158,51 @@ public sealed class SingleActiveSessionIntegrationTests(PlayerEndpointFixture fi
         GameSessionSnapshot second = await fixture.CreateLobbyAsync(playerId, heroId);
 
         second.SessionId.Should().NotBe(first.SessionId);
+    }
+
+    [Fact]
+    public async Task CreateSoloLobby_AfterConfirmedAbandonment_AcceptsTheSameHeroWithoutTheEndEvent()
+    {
+        (Guid playerId, Guid heroId) = await fixture.SeedHeroAsync("abandon-run");
+        GameSessionSnapshot first = await fixture.CreateLobbyAsync(playerId, heroId);
+        Guid runId = Guid.NewGuid();
+        await fixture.InScopeAsync(async services =>
+        {
+            var context = services.GetRequiredService<PlayerDbContext>();
+            GameSession session = await context.GameSessions.SingleAsync(x =>
+                x.Id == first.SessionId
+            );
+            session.Status = GameSessionStatus.Active;
+            session.DungeonRunId = runId;
+            await context.SaveChangesAsync();
+            return 0;
+        });
+        var dungeon = new Mock<IDungeonRunAbandoner>();
+        dungeon
+            .Setup(x => x.AbandonRunAsync(first.SessionId, runId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        GameSessionSnapshot abandoned = await fixture.InScopeAsync(async services =>
+        {
+            var context = services.GetRequiredService<PlayerDbContext>();
+            await using var transaction = await context.Database.BeginTransactionAsync();
+            var handler = new AbandonSessionCommandHandler(
+                new GameSessionRepository(context),
+                dungeon.Object,
+                services.GetRequiredService<IClock>()
+            );
+            var snapshot = await handler.Handle(
+                new AbandonSessionCommand(playerId, first.SessionId),
+                TestContext.Current.CancellationToken
+            );
+            await context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return snapshot;
+        });
+
+        abandoned.State.Should().Be("Abandoned");
+        GameSessionSnapshot next = await fixture.CreateLobbyAsync(playerId, heroId);
+        next.SessionId.Should().NotBe(first.SessionId);
     }
 
     private static GameSession OpenSessionWithActiveHero(Guid playerId, Guid heroId) =>

@@ -9,7 +9,7 @@ Configure the organisation's GitHub Packages NuGet source, then pin a released
 version of the package:
 
 ```xml
-<PackageReference Include="Player.Contracts" Version="7.0.0" />
+<PackageReference Include="Player.Contracts" Version="8.0.0" />
 ```
 
 For a C# gRPC consumer, also reference `Grpc.Net.Client`, create a channel for the
@@ -24,3 +24,4 @@ The original `.proto` source is included in this package under `proto/`.
 | --- | --- | --- |
 | `PlayerHeroService.GetHeroAppearance` | Dungeon, frontend via services | Cosmetic codes chosen in the hero editor. |
 | `PlayerHeroService.GetCombatantSnapshot` | Combat | Immutable combat snapshot of a hero: class, statistics, abilities (`mana_cost`, `power`) and appearance. Formulas: `docs/player/combatant_snapshot.en.md`. Deleted hero: `NOT_FOUND`. |
+| `PlayerIdentityService.ResolvePlayerId` | Dungeon | Resolves the external identity supplied by the Gateway to the internal Player ID, without creating an account. Unknown identity: `NOT_FOUND`. Deploy the Player service with this RPC before deploying consumers. |

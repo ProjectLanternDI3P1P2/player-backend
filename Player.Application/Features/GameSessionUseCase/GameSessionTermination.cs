@@ -11,6 +11,27 @@ namespace Player.Application.Features.GameSessionUseCase;
 /// </summary>
 public static class GameSessionTermination
 {
+    public static void AbandonRun(
+        IGameSessionRepository repository,
+        GameSession session,
+        string actor,
+        DateTimeOffset now
+    )
+    {
+        if (!session.ProgressionRecorded && session.DungeonLevel is not null)
+        {
+            foreach (
+                GameSessionMember member in session.Members.Where(member =>
+                    member.DungeonRunId == session.DungeonRunId
+                )
+            )
+                member.DungeonLevelAfter = member.DungeonLevelAtStart;
+            session.ProgressionRecorded = true;
+        }
+
+        Close(repository, session, GameSessionStatus.Abandoned, "PlayerAbandoned", actor, now);
+    }
+
     public static void Close(
         IGameSessionRepository repository,
         GameSession session,

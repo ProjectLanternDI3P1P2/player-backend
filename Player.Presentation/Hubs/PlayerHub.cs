@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Http.Connections.Features;
 using Player.Application.Features.GameSessionUseCase;
+using Player.Application.Features.GameSessionUseCase.AbandonSession;
 using Player.Application.Features.GameSessionUseCase.ChangeSessionHero;
 using Player.Application.Features.GameSessionUseCase.CreateSoloLobby;
 using Player.Application.Features.GameSessionUseCase.GetSessionSnapshot;
@@ -46,6 +47,17 @@ public sealed class PlayerHub(ISender sender, ICurrentPlayerResolver currentPlay
         Guid playerId = await ResolvePlayerIdAsync();
         GameSessionSnapshot session = await sender.Send<GameSessionSnapshot>(
             new StartSessionCommand(playerId, command.SessionId, command.CommandId),
+            Context.ConnectionAborted
+        );
+        await PublishSessionAsync(session);
+        return SessionCommandAcknowledgement.Approve(session);
+    }
+
+    public async Task<SessionCommandAcknowledgement> AbandonSession(SessionSnapshotRequest request)
+    {
+        Guid playerId = await ResolvePlayerIdAsync();
+        GameSessionSnapshot session = await sender.Send<GameSessionSnapshot>(
+            new AbandonSessionCommand(playerId, request.SessionId),
             Context.ConnectionAborted
         );
         await PublishSessionAsync(session);

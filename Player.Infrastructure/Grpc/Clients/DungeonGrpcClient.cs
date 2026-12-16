@@ -10,7 +10,7 @@ namespace Player.Infrastructure.Grpc.Clients;
 public sealed class DungeonGrpcClient(
     DungeonRunService.DungeonRunServiceClient client,
     IOptions<DungeonGrpcClientOptions> options
-) : IDungeonClient
+) : IDungeonClient, IDungeonRunAbandoner
 {
     public async Task<DungeonRun> StartRunAsync(
         DungeonRunStart start,
@@ -63,5 +63,25 @@ public sealed class DungeonGrpcClient(
         {
             throw new HttpRequestException("Dungeon is unavailable.", exception);
         }
+    }
+
+    public async Task<bool> AbandonRunAsync(
+        Guid sessionId,
+        Guid runId,
+        CancellationToken cancellationToken
+    )
+    {
+        AbandonDungeonRunResponse response = await client.AbandonDungeonRunAsync(
+            new AbandonDungeonRunRequest
+            {
+                GameSessionId = sessionId.ToString(),
+                RunId = runId.ToString(),
+            },
+            new CallOptions(
+                deadline: DateTime.UtcNow.AddSeconds(options.Value.TimeoutSeconds),
+                cancellationToken: cancellationToken
+            )
+        );
+        return response.Abandoned;
     }
 }

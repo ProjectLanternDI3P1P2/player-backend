@@ -1,10 +1,12 @@
 using FluentAssertions;
 using Leaderboard.Contracts.Collection.V1;
 using Moq;
+using Player.Application.Features.GameSessionUseCase.AbandonSession;
 using Player.Application.Features.GameSessionUseCase.CloseEndedRun;
 using Player.Application.Ports;
 using Player.Domain.Entities;
 using Player.Domain.Enums;
+using Player.Domain.Exceptions;
 using Player.Domain.Repositories;
 using Player.Domain.Services;
 
@@ -45,6 +47,68 @@ public sealed class CloseEndedRunCommandHandlerTests
         session.TerminationReason.Should().Be(expectedCause);
         session.EndedAt.Should().Be(Now);
         session.Members.Single().MemberStatus.Should().Be(GameSessionMemberStatus.Left);
+    }
+
+    [Fact]
+    public async Task Abandon_ConfirmedByDungeon_ReleasesTheHeroBeforeTheEventArrives()
+    {
+        GameSession session = ActiveSession();
+        var dungeon = new Mock<IDungeonRunAbandoner>();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        dungeon
+            .Setup(x => x.AbandonRunAsync(session.Id, session.DungeonRunId!.Value, token))
+            .ReturnsAsync(true);
+        var abandon = new AbandonSessionCommandHandler(
+            _repository.Object,
+            dungeon.Object,
+            Mock.Of<IClock>(clock => clock.UtcNow == Now)
+        );
+        var command = new AbandonSessionCommand(session.CreatorPlayerId, session.Id);
+
+        var result = await abandon.Handle(command, token);
+
+        result.State.Should().Be("Abandoned");
+        session.Members.Single().IsPresent.Should().BeFalse();
+        session.Members.Single().DungeonLevelAfter.Should().Be(1);
+        await abandon.Handle(command, token);
+        await _handler.Handle(End(session, RunOutcome.Abandoned), token);
+        dungeon.Verify(
+            x => x.AbandonRunAsync(session.Id, session.DungeonRunId!.Value, token),
+            Times.Once
+        );
+        _repository.Verify(x => x.AddTransition(It.IsAny<GameSessionTransition>()), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Abandon_WhenNotAuthorizedOrNotConfirmed_KeepsTheHeroInTheRun(bool isCreator)
+    {
+        GameSession session = ActiveSession();
+        var dungeon = new Mock<IDungeonRunAbandoner>();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        dungeon
+            .Setup(x => x.AbandonRunAsync(session.Id, session.DungeonRunId!.Value, token))
+            .ReturnsAsync(false);
+        var abandon = new AbandonSessionCommandHandler(
+            _repository.Object,
+            dungeon.Object,
+            Mock.Of<IClock>()
+        );
+        var command = new AbandonSessionCommand(
+            isCreator ? session.CreatorPlayerId : Guid.NewGuid(),
+            session.Id
+        );
+
+        Func<Task> act = () => abandon.Handle(command, token);
+
+        await act.Should().ThrowAsync<ConflictException>();
+        session.Status.Should().Be(GameSessionStatus.Active);
+        session.Members.Single().IsPresent.Should().BeTrue();
+        dungeon.Verify(
+            x => x.AbandonRunAsync(session.Id, session.DungeonRunId!.Value, token),
+            isCreator ? Times.Once() : Times.Never()
+        );
     }
 
     [Fact]
@@ -172,6 +236,7 @@ public sealed class CloseEndedRunCommandHandlerTests
         GameSession session = new()
         {
             Id = Guid.NewGuid(),
+            CreatorPlayerId = Guid.NewGuid(),
             Status = GameSessionStatus.Active,
             Mode = "Solo",
             DungeonRunId = runId,

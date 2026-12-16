@@ -28,11 +28,16 @@ public sealed class CloseEndedRunCommandHandler(IGameSessionRepository repositor
         )
             return;
 
+        if (request.Outcome == RunOutcome.Abandoned)
+        {
+            GameSessionTermination.AbandonRun(repository, session, "dungeon", clock.UtcNow);
+            return;
+        }
+
         (GameSessionStatus status, string cause) = request.Outcome switch
         {
             RunOutcome.Won => (GameSessionStatus.Completed, "Victory"),
             RunOutcome.Lost => (GameSessionStatus.Defeated, "Defeat"),
-            RunOutcome.Abandoned => (GameSessionStatus.Abandoned, "PlayerAbandoned"),
             _ => throw new ArgumentOutOfRangeException(
                 nameof(request),
                 request.Outcome,
