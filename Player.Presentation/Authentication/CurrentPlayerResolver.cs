@@ -19,8 +19,8 @@ public sealed class CurrentPlayerResolver(PlayerDbContext dbContext, IClock cloc
 
     public async Task<Guid> ResolveAsync(HttpContext? context, CancellationToken cancellationToken)
     {
-        string externalUserId =
-            context?.Request.Headers[UserIdHeader].FirstOrDefault()?.Trim() ?? "";
+        string externalUserId = context?.Request.Headers[UserIdHeader].FirstOrDefault()?.Trim()
+            ?? "";
         if (string.IsNullOrWhiteSpace(externalUserId))
         {
             throw new UnauthorizedException("The authenticated user identity is missing.");

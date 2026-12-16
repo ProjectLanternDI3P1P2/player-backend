@@ -15,10 +15,9 @@ public static class GrpcServiceRegistration
         IConfiguration configuration
     )
     {
-        DungeonGrpcClientOptions dungeonGrpcClientOptions =
-            configuration
-                .GetSection(DungeonGrpcClientOptions.SectionName)
-                .Get<DungeonGrpcClientOptions>()
+        DungeonGrpcClientOptions dungeonGrpcClientOptions = configuration
+            .GetSection(DungeonGrpcClientOptions.SectionName)
+            .Get<DungeonGrpcClientOptions>()
             ?? new DungeonGrpcClientOptions();
 
         ValidateDungeonGrpcClientOptions(dungeonGrpcClientOptions);

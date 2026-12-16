@@ -8,13 +8,11 @@ public sealed class MatchmakingGroupConfiguration : IEntityTypeConfiguration<Mat
 {
     public void Configure(EntityTypeBuilder<MatchmakingGroup> builder)
     {
-        builder.ToTable(
-            "matchmaking_group",
-            table =>
-                table.HasCheckConstraint(
-                    "ck_matchmaking_group_level_range",
-                    "min_new_game_plus_level <= max_new_game_plus_level"
-                )
+        builder.ToTable("matchmaking_group", table =>
+            table.HasCheckConstraint(
+                "ck_matchmaking_group_level_range",
+                "min_new_game_plus_level <= max_new_game_plus_level"
+            )
         );
         builder.Property(x => x.Id).HasColumnName("id");
         builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(32);

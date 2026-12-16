@@ -32,8 +32,8 @@ public sealed class PlayerLobbyRabbitMqIntegrationTests
         );
         string port = Environment.GetEnvironmentVariable("PLAYER_TEST_RABBITMQ_PORT") ?? "5672";
         string user = Environment.GetEnvironmentVariable("PLAYER_TEST_RABBITMQ_USER") ?? "guest";
-        string password =
-            Environment.GetEnvironmentVariable("PLAYER_TEST_RABBITMQ_PASSWORD") ?? "guest";
+        string password = Environment.GetEnvironmentVariable("PLAYER_TEST_RABBITMQ_PASSWORD")
+            ?? "guest";
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(
             TestContext.Current.CancellationToken
         );
@@ -180,8 +180,8 @@ public sealed class PlayerLobbyRabbitMqIntegrationTests
         );
         string port = Environment.GetEnvironmentVariable("PLAYER_TEST_RABBITMQ_PORT") ?? "5672";
         string user = Environment.GetEnvironmentVariable("PLAYER_TEST_RABBITMQ_USER") ?? "guest";
-        string password =
-            Environment.GetEnvironmentVariable("PLAYER_TEST_RABBITMQ_PASSWORD") ?? "guest";
+        string password = Environment.GetEnvironmentVariable("PLAYER_TEST_RABBITMQ_PASSWORD")
+            ?? "guest";
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(
             TestContext.Current.CancellationToken
         );

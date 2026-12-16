@@ -160,9 +160,8 @@ public sealed class TrackSessionLifecycleMigrationTests(PlayerEndpointFixture fi
 
     private async Task<Dictionary<Guid, string>> StatusesAsync() =>
         (
-            await QueryAsync(
-                "SELECT id, status FROM game_session",
-                r => (r.GetGuid(0), r.GetString(1))
+            await QueryAsync("SELECT id, status FROM game_session", r =>
+                (r.GetGuid(0), r.GetString(1))
             )
         ).ToDictionary(row => row.Item1, row => row.Item2);
 
