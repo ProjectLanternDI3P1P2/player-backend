@@ -49,6 +49,20 @@ public sealed class CurrentPlayerResolverTests
             .Be(PlayerPublicHandle.Create($"Player-{id.ToString("N")[..8]}", id));
     }
 
+    [Fact]
+    public async Task ResolveAsync_UnknownUserWithUuidSubject_ReusesItAsPlayerId()
+    {
+        await using PlayerDbContext dbContext = CreateInMemoryDbContext();
+        CurrentPlayerResolver resolver = CreateResolver(dbContext);
+        var userId = Guid.NewGuid();
+        var context = new DefaultHttpContext();
+        context.Request.Headers["X-User-Id"] = userId.ToString();
+
+        Guid id = await resolver.ResolveAsync(context, TestContext.Current.CancellationToken);
+
+        id.Should().Be(userId);
+    }
+
     private static CurrentPlayerResolver CreateResolver(PlayerDbContext dbContext) =>
         new(
             dbContext,
