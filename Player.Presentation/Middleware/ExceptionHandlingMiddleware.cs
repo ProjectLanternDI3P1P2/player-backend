@@ -24,6 +24,16 @@ public sealed class ExceptionHandlingMiddleware(ILogger logger, IHostEnvironment
                 StatusCodes.Status401Unauthorized
             );
         }
+        catch (ForbiddenException exception)
+        {
+            logger.Warning(exception, "Forbidden request");
+            await WriteProblemDetailsAsync(
+                context,
+                exception.Message,
+                "Forbidden",
+                StatusCodes.Status403Forbidden
+            );
+        }
         catch (KeyNotFoundException exception)
         {
             logger.Warning(exception, "Resource not found");

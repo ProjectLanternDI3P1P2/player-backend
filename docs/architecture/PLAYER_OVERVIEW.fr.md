@@ -130,6 +130,33 @@ Une session terminale ne revient jamais : aucune transition ne part d'un état t
 
 Un participant lit l'état via `GetSessionSnapshot` : état, héros, référence du donjon, `CreatedAt`, `StartedAt`, `LastActiveAt`, `EndedAt` et, pour un état terminal, la raison (`FailureReason`). Malgré son nom, `FailureReason` porte la raison de terminaison de tous les états terminaux, victoire comprise (`Victory`, `Defeat`, `PlayerAbandoned`...) : le nom est conservé pour ne pas casser le contrat du front.
 
+### Sessions bloquées (US-PLAYER-18)
+
+Si Dungeon ou RabbitMQ tombe, une session peut rester ouverte sans fin et verrouiller ses héros. Player les rend visibles et réparables par un opérateur. La procédure complète est dans le [runbook](../runbooks/stuck-sessions.md), les choix dans l'ADR 0037.
+
+- **Détection** (`StuckSessionRules`, et sa copie SQL `GameSessionRepository.StuckSessions`, à garder alignées) :
+  - statut `Pending` ou `Active`, avec `EndedAt` nul (`Paused` est exclu : une pause est une inactivité normale) ;
+  - dernière activité (`LastActiveAt ?? StartedAt`) antérieure à `StuckSessions:InactivityThresholdMinutes` (30 min par défaut) ;
+  - une session sans aucune date est considérée bloquée ;
+  - le `Lobby` est exclu.
+- **Routes**, réservées au rôle Keycloak `player-ops` :
+
+  | Route | Rôle |
+  | --- | --- |
+  | `GET /api/player/v1/ops/stuck-sessions` | Vue de réconciliation : `totalCount` et au plus 500 sessions, de la plus ancienne activité à la plus récente, `Cache-Control: no-store`. |
+  | `POST /api/player/v1/ops/sessions/{sessionId}/repair` | Réparation, body `{ "reason": "..." }` (84 caractères maximum). |
+
+- **Autorisation** : `OpsRoleRequiredAttribute` lit `X-User-Id` et `X-Roles`, l'objet `realm_access` JSON, un tableau JSON ou une liste CSV. Il renvoie 401 sans identité, 403 sans `player-ops` (comparaison exacte). L'opérateur n'est jamais créé comme joueur (pas d'`ICurrentPlayerResolver`).
+- **Réparation** (`RepairStuckSessionCommand`, transactionnelle, avec verrou `FOR UPDATE` et règle réévaluée sous verrou) :
+  - `GameSessionTermination.Close` passe la session en `Failed` et les membres en `Left`, ce qui libère les héros ;
+  - la transition est tracée avec `Cause = OperatorRepair: <reason>` et `Actor = operator:<X-User-Id>` ;
+  - un log Warning d'audit est écrit ;
+  - codes : 404 si la session est inconnue, 409 si elle n'est pas bloquée, 422 si la raison est invalide ;
+  - ni SignalR, ni événement, ni appel à Dungeon.
+- **Métriques** : OpenTelemetry au format Prometheus, sur `/metrics`, port de management 8082 :
+  - jauge `player_sessions_stuck`, rafraîchie toutes les `StuckSessions:MetricRefreshSeconds` (60 s) par `StuckSessionMetricsWorker`. Elle n'est pas publiée avant le premier comptage réussi. Agréger avec `max()` ;
+  - compteur `player_sessions_repaired_total`, incrémenté après le commit.
+
 ## 7. Communication entre Player et Dungeon
 
 Deux mécanismes sont utilisés selon le sens de communication.
@@ -144,10 +171,10 @@ Player -- CreateDungeonRun / AbandonDungeonRun --> Dungeon
 
 ### Dungeon vers Player : RabbitMQ asynchrone
 
-Quand un donjon se termine, Dungeon publie l'événement `dungeon.dungeon-run-ended.v1` dans RabbitMQ. Player le consomme, traite le résultat (victoire, défaite ou abandon), ferme la `GameSession` et informe le client avec `SessionStateChanged`.
+Quand un donjon se termine, Dungeon publie l'événement `dungeon.dungeon-run-ended.v1` dans RabbitMQ. Player le consomme, traite le résultat (victoire, défaite ou abandon), et ferme la `GameSession`. À terme, Player informera le client avec `SessionStateChanged` ; aujourd'hui, `CloseEndedRun` n'émet encore aucune notification.
 
 ```text
-Dungeon -> RabbitMQ -> Player -> SessionStateChanged
+Dungeon -> RabbitMQ -> Player (-> SessionStateChanged, pas encore émis)
 ```
 
 La fermeture est donc éventuellement cohérente : un court délai peut séparer la fin du donjon et la clôture officielle de la `GameSession` par Player.

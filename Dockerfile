@@ -48,8 +48,9 @@ ENV ASPNETCORE_ENVIRONMENT=Production \
 
 WORKDIR /app
 
-# 8080 = public HTTP, 8081 = internal gRPC (never behind the ingress).
-EXPOSE 8080 8081
+# 8080 = public HTTP, 8081 = internal gRPC, 8082 = Prometheus /metrics (management).
+# 8081 and 8082 are never behind the ingress.
+EXPOSE 8080 8081 8082
 
 # Owned by root: the app user can read its binaries but not rewrite them.
 COPY --from=build --chown=0:0 /app/publish .

@@ -4,9 +4,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using Player.Application.Abstractions;
 using Player.Domain.Services;
 using Player.Infrastructure.Grpc;
 using Player.Infrastructure.Messaging;
+using Player.Infrastructure.Observability;
 using Player.Infrastructure.Persistence;
 using Player.Infrastructure.PipelineBehavior;
 using Player.Infrastructure.Services;
@@ -32,7 +34,8 @@ public static class InfrastructureServiceRegistration
             .AddEfConnection()
             .AddRepositories()
             .AddGrpcConfiguration(configuration)
-            .AddMessaging(configuration);
+            .AddMessaging(configuration)
+            .AddStuckSessionMonitoring();
     }
 
     private static IServiceCollection AddRepositories(this IServiceCollection services)
@@ -43,6 +46,13 @@ public static class InfrastructureServiceRegistration
                 .AsImplementedInterfaces()
                 .WithScopedLifetime()
         );
+    }
+
+    private static IServiceCollection AddStuckSessionMonitoring(this IServiceCollection services)
+    {
+        return services
+            .AddSingleton<IStuckSessionMetrics, StuckSessionMetrics>()
+            .AddHostedService<StuckSessionMetricsWorker>();
     }
 
     private static IServiceCollection AddEfConnection(this IServiceCollection services)

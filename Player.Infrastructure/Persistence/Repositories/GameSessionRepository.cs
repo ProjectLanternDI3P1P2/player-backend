@@ -106,6 +106,37 @@ public sealed class GameSessionRepository(PlayerDbContext dbContext) : IGameSess
             .Select(member => (Guid?)member.SessionId)
             .FirstOrDefaultAsync(cancellationToken);
 
+    public Task<int> CountStuckSessionsAsync(
+        DateTimeOffset inactiveSince,
+        CancellationToken cancellationToken
+    ) => StuckSessions(inactiveSince).CountAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<GameSession>> ListStuckSessionsAsync(
+        DateTimeOffset inactiveSince,
+        int limit,
+        CancellationToken cancellationToken
+    ) =>
+        await StuckSessions(inactiveSince)
+            .AsNoTracking()
+            .Include(x => x.Members)
+            // Oldest activity first; sessions without any activity date come first.
+            .OrderBy(x => (x.LastActiveAt ?? x.StartedAt) != null)
+            .ThenBy(x => x.LastActiveAt ?? x.StartedAt)
+            .ThenBy(x => x.Id)
+            .Take(limit)
+            .ToListAsync(cancellationToken);
+
+    /// <summary>StuckSessionRules.IsStuck written as an expression EF Core translates to SQL.</summary>
+    private IQueryable<GameSession> StuckSessions(DateTimeOffset inactiveSince) =>
+        dbContext.GameSessions.Where(x =>
+            (x.Status == GameSessionStatus.Pending || x.Status == GameSessionStatus.Active)
+            && x.EndedAt == null
+            && (
+                (x.LastActiveAt ?? x.StartedAt) == null
+                || (x.LastActiveAt ?? x.StartedAt) < inactiveSince
+            )
+        );
+
     public void Add(GameSession session) => dbContext.GameSessions.Add(session);
 
     public void RemoveMember(GameSessionMember member) =>

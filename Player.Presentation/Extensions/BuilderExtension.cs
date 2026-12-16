@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Options;
+using OpenTelemetry.Metrics;
+using Player.Application.Features.GameSessionUseCase.StuckSessions;
+using Player.Infrastructure.Observability;
 using Player.Presentation.Authentication;
 using Player.Presentation.Configuration;
 using Player.Presentation.Extensions.LogExtension;
@@ -39,6 +42,24 @@ public static class BuilderExtension
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddOpenApi();
         builder.Services.AddHealthChecks();
+        builder
+            .Services.AddOptions<StuckSessionsOptions>()
+            .BindConfiguration(StuckSessionsOptions.SectionName)
+            .Validate(
+                options => options.InactivityThresholdMinutes > 0,
+                "StuckSessions:InactivityThresholdMinutes must be greater than 0."
+            )
+            .Validate(
+                options => options.MetricRefreshSeconds > 0,
+                "StuckSessions:MetricRefreshSeconds must be greater than 0."
+            )
+            .ValidateOnStart();
+        // US-PLAYER-18: only Player's own meter, scraped by Prometheus on the management port.
+        builder
+            .Services.AddOpenTelemetry()
+            .WithMetrics(metrics =>
+                metrics.AddMeter(StuckSessionMetrics.MeterName).AddPrometheusExporter()
+            );
         builder
             .Services.AddOptions<GameClientCorsOptions>()
             .BindConfiguration(GameClientCorsOptions.SectionName)

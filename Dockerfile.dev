@@ -28,7 +28,7 @@ RUN dotnet publish Player.Presentation/Player.Presentation.csproj --configuratio
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
-EXPOSE 8080 8081
+EXPOSE 8080 8081 8082
 COPY --from=build /app/publish .
 USER $APP_UID
 ENTRYPOINT ["dotnet", "Player.Presentation.dll"]
