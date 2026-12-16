@@ -19,14 +19,16 @@ public sealed class PlayerHeroGrpcIntegrationTests(PlayerEndpointFixture fixture
         string subject = Guid.NewGuid().ToString();
         await fixture.SeedAsync(context =>
         {
-            context.Players.Add(new Player.Domain.Entities.Player
-            {
-                Id = playerId,
-                ExternalUserId = subject,
-                DisplayName = "Dungeon player",
-                AccountStatus = "Active",
-                CreatedAt = DateTimeOffset.UtcNow,
-            });
+            context.Players.Add(
+                new Player.Domain.Entities.Player
+                {
+                    Id = playerId,
+                    ExternalUserId = subject,
+                    DisplayName = "Dungeon player",
+                    AccountStatus = "Active",
+                    CreatedAt = DateTimeOffset.UtcNow,
+                }
+            );
             return Task.CompletedTask;
         });
         using GrpcChannel channel = fixture.CreateGrpcChannel();
@@ -39,12 +41,16 @@ public sealed class PlayerHeroGrpcIntegrationTests(PlayerEndpointFixture fixture
         );
         reply.PlayerId.Should().Be(playerId.ToString());
 
-        Func<Task> unknownSubject = () => client.ResolvePlayerIdAsync(
-            new ResolvePlayerIdRequest { ExternalUserId = playerId.ToString() },
-            cancellationToken: token
-        ).ResponseAsync;
+        Func<Task> unknownSubject = () =>
+            client
+                .ResolvePlayerIdAsync(
+                    new ResolvePlayerIdRequest { ExternalUserId = playerId.ToString() },
+                    cancellationToken: token
+                )
+                .ResponseAsync;
         (await unknownSubject.Should().ThrowAsync<RpcException>())
-            .Which.StatusCode.Should().Be(StatusCode.NotFound);
+            .Which.StatusCode.Should()
+            .Be(StatusCode.NotFound);
     }
 
     [Fact]

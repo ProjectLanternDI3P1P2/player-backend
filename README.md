@@ -47,7 +47,7 @@ $env:NuGetPackageSourceCredentials_github = "Username=<github-login>;Password=<p
 The token needs the `read:packages` scope. The `github` suffix matches the source
 name in `NuGet.config`; never commit the token or add it to a tracked `.env` file.
 
-Player pins `Dungeon.Contracts` 10.1.0 for the generated run start and abandon
+Player pins `Dungeon.Contracts` 11.0.0 for the generated run start and abandon
 requests. The standard
 Dockerfile restores the package from GitHub Packages.
 

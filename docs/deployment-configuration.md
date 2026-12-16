@@ -22,17 +22,19 @@ Les futurs clients doivent aussi lire :
 Ces clés/seuils sont une convention locale, pas des valeurs imposées par les ADR.
 Tout retry exige une opération rejouable et la conservation du `CommandId`.
 
-### Démarrage d’une session
+### Démarrage et abandon d’une session
 
 Player utilise les propriétés `RequestedByPlayerId` et `CreatorPlayerId`
-de `CreateDungeonRunRequest`, générées par `Dungeon.Contracts` 10.0.0.
+de `CreateDungeonRunRequest`, disponibles depuis `Dungeon.Contracts` 10.0.0.
 La première contient l’UUID du joueur authentifié, la seconde celui du créateur
 de la session enregistré en base. Le client SignalR ne choisit aucun des deux.
 Dungeon refuse un démarrage si l’un des identifiants manque ou s’ils diffèrent.
 
-Le dépôt Dungeon publie ce paquet dans GitHub Packages à partir du tag
-`contracts-v10.0.0`. Déployer Player avant la version du serveur Dungeon qui
-exige les identifiants. Les versions antérieures du serveur les ignorent.
+Player utilise désormais `Dungeon.Contracts` 11.0.0, publié depuis le tag
+`contracts-v11.0.0`. Déployer d’abord Dungeon avec `AbandonDungeonRun`, puis
+Player avec `PlayerIdentityService.ResolvePlayerId`. Une fois `Player.Contracts`
+8.0.0 publié et le service Player à jour, Dungeon peut utiliser ce RPC pour
+vérifier l’accès au groupe de joueurs lors de `JoinDungeon`.
 
 ## RabbitMQ
 

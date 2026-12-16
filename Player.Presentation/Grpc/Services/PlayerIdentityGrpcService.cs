@@ -19,8 +19,8 @@ public sealed class PlayerIdentityGrpcService(PlayerDbContext dbContext)
                 new Status(StatusCode.InvalidArgument, "External user ID is required.")
             );
 
-        Guid? playerId = await dbContext.Players
-            .Where(player => player.ExternalUserId == externalUserId)
+        Guid? playerId = await dbContext
+            .Players.Where(player => player.ExternalUserId == externalUserId)
             .Select(player => (Guid?)player.Id)
             .SingleOrDefaultAsync(context.CancellationToken);
 
