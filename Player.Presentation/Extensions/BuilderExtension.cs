@@ -57,12 +57,8 @@ public static class BuilderExtension
         string? redisConnectionString = builder.Configuration.GetConnectionString("Redis");
         if (!string.IsNullOrWhiteSpace(redisConnectionString))
         {
-            signalR.AddStackExchangeRedis(
-                redisConnectionString,
-                options =>
-                    options.Configuration.ChannelPrefix = RedisChannel.Literal(
-                        "lantern:player:signalr"
-                    )
+            signalR.AddStackExchangeRedis(redisConnectionString, options =>
+                options.Configuration.ChannelPrefix = RedisChannel.Literal("lantern:player:signalr")
             );
         }
         builder.Services.AddGrpc(options =>

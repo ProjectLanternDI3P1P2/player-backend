@@ -25,12 +25,10 @@ public sealed class SignalRCommandExceptionFilterTests
             Mock.Of<ILogger<SignalRCommandExceptionFilter>>()
         );
 
-        object? result = await filter.InvokeMethodAsync(
-            invocation,
-            _ =>
-                ValueTask.FromException<object?>(
-                    new Player.Domain.Exceptions.ConflictException("State already changed.")
-                )
+        object? result = await filter.InvokeMethodAsync(invocation, _ =>
+            ValueTask.FromException<object?>(
+                new Player.Domain.Exceptions.ConflictException("State already changed.")
+            )
         );
 
         result
@@ -64,9 +62,8 @@ public sealed class SignalRCommandExceptionFilterTests
             Guid.NewGuid()
         );
 
-        object? result = await filter.InvokeMethodAsync(
-            invocation,
-            _ => ValueTask.FromException<object?>(conflict)
+        object? result = await filter.InvokeMethodAsync(invocation, _ =>
+            ValueTask.FromException<object?>(conflict)
         );
 
         result

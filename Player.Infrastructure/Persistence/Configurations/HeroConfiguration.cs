@@ -8,9 +8,8 @@ public sealed class HeroConfiguration : IEntityTypeConfiguration<Hero>
 {
     public void Configure(EntityTypeBuilder<Hero> builder)
     {
-        builder.ToTable(
-            "hero",
-            table => table.HasCheckConstraint("CK_hero_dungeon_level", "dungeon_level >= 1")
+        builder.ToTable("hero", table =>
+            table.HasCheckConstraint("CK_hero_dungeon_level", "dungeon_level >= 1")
         );
         builder.Property(x => x.Id).HasColumnName("id");
         builder.Property(x => x.PlayerId).HasColumnName("player_id");
