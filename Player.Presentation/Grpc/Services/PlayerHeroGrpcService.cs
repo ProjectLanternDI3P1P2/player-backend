@@ -20,9 +20,10 @@ public sealed class PlayerHeroGrpcService(ISender sender) : PlayerHeroService.Pl
     {
         Guid heroId = ParseHeroId(request.HeroId);
 
-        HeroAppearance appearance =
-            await sender.Send(new GetHeroAppearanceQuery(heroId), context.CancellationToken)
-            ?? throw new RpcException(new Status(StatusCode.NotFound, "Hero not found."));
+        HeroAppearance appearance = await sender.Send(
+            new GetHeroAppearanceQuery(heroId),
+            context.CancellationToken
+        ) ?? throw new RpcException(new Status(StatusCode.NotFound, "Hero not found."));
 
         return ToReply(heroId, appearance);
     }
@@ -34,9 +35,10 @@ public sealed class PlayerHeroGrpcService(ISender sender) : PlayerHeroService.Pl
     {
         Guid heroId = ParseHeroId(request.HeroId);
 
-        CombatantSnapshot snapshot =
-            await sender.Send(new GetCombatantSnapshotQuery(heroId), context.CancellationToken)
-            ?? throw new RpcException(new Status(StatusCode.NotFound, "Hero not found."));
+        CombatantSnapshot snapshot = await sender.Send(
+            new GetCombatantSnapshotQuery(heroId),
+            context.CancellationToken
+        ) ?? throw new RpcException(new Status(StatusCode.NotFound, "Hero not found."));
 
         var reply = new CombatantSnapshotReply
         {

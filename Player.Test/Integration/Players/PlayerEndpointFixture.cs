@@ -21,8 +21,7 @@ public sealed class PlayerEndpointFixture : IAsyncLifetime
     {
         get
         {
-            HttpClient client =
-                factory?.CreateClient()
+            HttpClient client = factory?.CreateClient()
                 ?? throw new InvalidOperationException("Fixture not initialized.");
             if (authenticatedExternalUserId is not null)
             {
@@ -35,8 +34,7 @@ public sealed class PlayerEndpointFixture : IAsyncLifetime
 
     public WebSocketClient CreateWebSocketClient()
     {
-        WebSocketClient client =
-            factory?.Server.CreateWebSocketClient()
+        WebSocketClient client = factory?.Server.CreateWebSocketClient()
             ?? throw new InvalidOperationException("Fixture not initialized.");
         if (authenticatedExternalUserId is not null)
         {
@@ -50,8 +48,7 @@ public sealed class PlayerEndpointFixture : IAsyncLifetime
     /// <summary>A gRPC channel to the in-memory server, like another service calling Player.</summary>
     public GrpcChannel CreateGrpcChannel()
     {
-        HttpClient client =
-            factory?.CreateDefaultClient()
+        HttpClient client = factory?.CreateDefaultClient()
             ?? throw new InvalidOperationException("Fixture not initialized.");
         return GrpcChannel.ForAddress(
             client.BaseAddress!,
