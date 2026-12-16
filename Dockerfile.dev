@@ -10,6 +10,11 @@ WORKDIR /contracts
 COPY --from=leaderboard-contracts . .
 RUN dotnet pack Leaderboard.Contracts/Leaderboard.Contracts.csproj --configuration Release --output /local-packages
 
+FROM --platform=${DOTNET_SDK_PLATFORM} mcr.microsoft.com/dotnet/sdk:10.0 AS reward-package
+WORKDIR /contracts
+COPY --from=reward-contracts . .
+RUN dotnet pack Reward.Contracts/Reward.Contracts.csproj --configuration Release --output /local-packages
+
 FROM --platform=${DOTNET_SDK_PLATFORM} mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY NuGet.Local.config ./NuGet.config
@@ -22,6 +27,7 @@ COPY Player.Presentation/Player.Presentation.csproj Player.Presentation/
 COPY Player.Test/Player.Test.csproj Player.Test/
 COPY --from=contracts /local-packages /local-packages
 COPY --from=leaderboard-package /local-packages /local-packages
+COPY --from=reward-package /local-packages /local-packages
 RUN dotnet restore Player.Presentation.slnx
 COPY . .
 RUN dotnet publish Player.Presentation/Player.Presentation.csproj --configuration Release --output /app/publish --no-restore

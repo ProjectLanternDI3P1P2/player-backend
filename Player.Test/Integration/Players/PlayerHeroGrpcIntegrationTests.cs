@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Player.Contracts.V1;
 using Player.Domain.Entities;
 using Player.Infrastructure.Persistence;
+using Reward.Contracts.V1;
 
 namespace Player.Test.Integration.Players;
 
@@ -12,6 +13,89 @@ namespace Player.Test.Integration.Players;
 [Collection(PlayerEndpointCollection.Name)]
 public sealed class PlayerHeroGrpcIntegrationTests(PlayerEndpointFixture fixture)
 {
+    [Fact]
+    public async Task GetRunParticipation_UsesTheHeroLockedAtStart()
+    {
+        string subject = Guid.NewGuid().ToString();
+        Guid hero = await SeedHeroAsync(subject: subject);
+        Guid run = Guid.NewGuid();
+        Guid player = Guid.Empty;
+        await fixture.SeedAsync(async db =>
+        {
+            player = await db.Heroes.Where(h => h.Id == hero).Select(h => h.PlayerId).SingleAsync();
+            db.GameSessions.Add(
+                new GameSession
+                {
+                    Id = Guid.NewGuid(),
+                    CreatorPlayerId = player,
+                    DungeonRunId = run,
+                    Mode = "Solo",
+                    CreatedAt = DateTimeOffset.UtcNow,
+                    Members =
+                    {
+                        new GameSessionMember
+                        {
+                            HeroId = hero,
+                            DungeonRunId = run,
+                            JoinedAt = DateTimeOffset.UtcNow,
+                        },
+                    },
+                }
+            );
+            await db.SaveChangesAsync();
+        });
+        using GrpcChannel channel = fixture.CreateGrpcChannel();
+        var client = new RewardPlayerService.RewardPlayerServiceClient(channel);
+        var request = new GetRunParticipationRequest
+        {
+            ExternalUserId = subject,
+            DungeonRunId = run.ToString(),
+        };
+        var reply = await client.GetRunParticipationAsync(
+            request,
+            cancellationToken: TestContext.Current.CancellationToken
+        );
+        reply.IsParticipant.Should().BeTrue();
+        reply.PlayerId.Should().Be(player.ToString());
+        request.ExternalUserId = "other";
+        (
+            await client.GetRunParticipationAsync(
+                request,
+                cancellationToken: TestContext.Current.CancellationToken
+            )
+        )
+            .Should()
+            .Be(new GetRunParticipationReply());
+    }
+
+    [Fact]
+    public async Task GetOwnedHero_OnlyTheOwnerReceivesTheActiveHeroProfile()
+    {
+        string subject = Guid.NewGuid().ToString();
+        Guid heroId = await SeedHeroAsync(subject: subject);
+        using GrpcChannel channel = fixture.CreateGrpcChannel();
+        var client = new RewardPlayerService.RewardPlayerServiceClient(channel);
+        async Task<GetOwnedHeroReply> Read(string user, Guid id) =>
+            await client.GetOwnedHeroAsync(
+                new GetOwnedHeroRequest { ExternalUserId = user, HeroId = id.ToString() },
+                cancellationToken: TestContext.Current.CancellationToken
+            );
+
+        var profile = await Read(subject, heroId);
+        profile.IsOwner.Should().BeTrue();
+        profile.Level.Should().Be(1);
+        profile.ClassTags.Should().Equal($"hero-grpc-{heroId:N}");
+        (await Read("other", heroId)).Should().Be(new GetOwnedHeroReply());
+        (await Read(subject, Guid.NewGuid())).Should().Be(new GetOwnedHeroReply());
+        await fixture.SeedAsync(async db =>
+        {
+            await db
+                .Heroes.Where(h => h.Id == heroId)
+                .ExecuteUpdateAsync(set => set.SetProperty(h => h.IsDeleted, true));
+        });
+        (await Read(subject, heroId)).Should().Be(new GetOwnedHeroReply());
+    }
+
     [Fact]
     public async Task ResolvePlayerId_UsesTheExternalSubjectNotTheInternalId()
     {
@@ -248,7 +332,8 @@ public sealed class PlayerHeroGrpcIntegrationTests(PlayerEndpointFixture fixture
     private async Task<Guid> SeedHeroAsync(
         int? skinTone = null,
         string? hairStyle = null,
-        int? hairColor = HeroAppearanceCatalog.DefaultHairColor
+        int? hairColor = HeroAppearanceCatalog.DefaultHairColor,
+        string? subject = null
     )
     {
         Guid playerId = Guid.NewGuid();
@@ -260,6 +345,7 @@ public sealed class PlayerHeroGrpcIntegrationTests(PlayerEndpointFixture fixture
                 new Player.Domain.Entities.Player
                 {
                     Id = playerId,
+                    ExternalUserId = subject,
                     DisplayName = "hero-grpc-player",
                     PublicHandle = PlayerPublicHandle.Create("hero-grpc-player", playerId),
                     AccountStatus = "Active",
