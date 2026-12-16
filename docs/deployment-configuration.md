@@ -22,6 +22,20 @@ Les futurs clients doivent aussi lire :
 Ces clés/seuils sont une convention locale, pas des valeurs imposées par les ADR.
 Tout retry exige une opération rejouable et la conservation du `CommandId`.
 
+### Démarrage et abandon d’une session
+
+Player utilise les propriétés `RequestedByPlayerId` et `CreatorPlayerId`
+de `CreateDungeonRunRequest`, disponibles depuis `Dungeon.Contracts` 10.0.0.
+La première contient l’UUID du joueur authentifié, la seconde celui du créateur
+de la session enregistré en base. Le client SignalR ne choisit aucun des deux.
+Dungeon refuse un démarrage si l’un des identifiants manque ou s’ils diffèrent.
+
+Player utilise désormais `Dungeon.Contracts` 11.0.0, publié depuis le tag
+`contracts-v11.0.0`. Déployer d’abord Dungeon avec `AbandonDungeonRun`, puis
+Player avec `PlayerIdentityService.ResolvePlayerId`. Une fois `Player.Contracts`
+8.0.0 publié et le service Player à jour, Dungeon peut utiliser ce RPC pour
+vérifier l’accès au groupe de joueurs lors de `JoinDungeon`.
+
 ## RabbitMQ
 
 Paramètres communs : `RabbitMq__Enabled`, `RabbitMq__HostName`,
@@ -43,11 +57,9 @@ Player a besoin du droit de lecture sur cette file.
 
 ## Progression par héros
 
-Appliquer la migration `HeroDungeonProgression` et déployer Dungeon avec le contrat
-`Dungeon.Contracts` 9 avant Player. La version 9 est publiée par le workflow
-`contracts-v9.0.0` du dépôt Dungeon. Pour tester avant publication, empaqueter la
-branche Dungeon avec `dotnet pack Dungeon.Contracts -p:PackageVersion=9.0.0` et
-utiliser ce package dans la source NuGet locale.
+Appliquer la migration `HeroDungeonProgression` avant de déployer Player.
+Le serveur Dungeon doit prendre en charge le champ `dungeon_level` pour jouer
+au niveau calculé par Player.
 
 - Le niveau personnel `hero.dungeon_level` commence à 1. Les champs historiques de
   New Game Plus du compte et de la file de matchmaking restent inchangés. Le

@@ -56,7 +56,7 @@ Le diagramme emploie une relation facultative entre `MATCHMAKING_GROUP` et `GAME
 
 | Entité | Attributs principaux | Rôle |
 | --- | --- | --- |
-| `GAME_SESSION` | `session_id` (PK), état, mode, `dungeon_run_id`, seed, dates et raison de terminaison | Partie gérée par Player. |
+| `GAME_SESSION` | `session_id` (PK), état, mode, `dungeon_run_id`, seed, `created_at`, dates de démarrage/dernière activité/fin et raison de terminaison | Partie gérée par Player. |
 | `GAME_SESSION_MEMBER` | `session_id` + `hero_id` (PK/FK), état participant, dates d'entrée/sortie | Participation d'un héros à une session. |
 | `GAME_SESSION_TRANSITION` | `transition_id` (PK), `session_id` (FK), état source/cible, cause, acteur, date | Audit des transitions de session. |
 

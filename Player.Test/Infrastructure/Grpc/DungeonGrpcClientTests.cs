@@ -39,14 +39,18 @@ public sealed class DungeonGrpcClientTests
         var dungeonClient = new DungeonGrpcClient(client.Object, options);
 
         DungeonRun run = await dungeonClient.StartRunAsync(
-            commandId,
-            sessionId,
-            [
-                new DungeonParticipant(firstHeroId, firstPlayerId),
-                new DungeonParticipant(secondHeroId, secondPlayerId),
-            ],
-            5,
-            seed,
+            new DungeonRunStart(
+                commandId,
+                sessionId,
+                RequestedByPlayerId: secondPlayerId,
+                CreatorPlayerId: secondPlayerId,
+                [
+                    new DungeonParticipant(firstHeroId, firstPlayerId),
+                    new DungeonParticipant(secondHeroId, secondPlayerId),
+                ],
+                5,
+                seed
+            ),
             TestContext.Current.CancellationToken
         );
 
@@ -57,6 +61,8 @@ public sealed class DungeonGrpcClientTests
                     It.Is<CreateDungeonRunRequest>(request =>
                         request.CommandId == commandId.ToString()
                         && request.GameSessionId == sessionId.ToString()
+                        && request.RequestedByPlayerId == secondPlayerId.ToString()
+                        && request.CreatorPlayerId == secondPlayerId.ToString()
                         && request.Seed == seed
                         && request.DungeonLevel == 5
                         && request.Participants.Count == 2
@@ -69,6 +75,33 @@ public sealed class DungeonGrpcClientTests
                         callOptions.CancellationToken == TestContext.Current.CancellationToken
                         && callOptions.Deadline.HasValue
                     )
+                ),
+            Times.Once
+        );
+    }
+
+    [Fact]
+    public async Task StartRunAsync_KeepsRequesterAndCreatorDistinct()
+    {
+        DungeonRunStart start = SoloStart(1) with { RequestedByPlayerId = Guid.NewGuid() };
+        var client = CreateClient(
+            CreateCall(new CreateDungeonRunResponse { RunId = start.CommandId.ToString() })
+        );
+        var dungeonClient = new DungeonGrpcClient(
+            client.Object,
+            Options.Create(new DungeonGrpcClientOptions())
+        );
+
+        await dungeonClient.StartRunAsync(start, TestContext.Current.CancellationToken);
+
+        client.Verify(
+            service =>
+                service.CreateDungeonRunAsync(
+                    It.Is<CreateDungeonRunRequest>(request =>
+                        request.RequestedByPlayerId == start.RequestedByPlayerId.ToString()
+                        && request.CreatorPlayerId == start.CreatorPlayerId.ToString()
+                    ),
+                    It.IsAny<CallOptions>()
                 ),
             Times.Once
         );
@@ -93,11 +126,7 @@ public sealed class DungeonGrpcClientTests
         );
 
         DungeonRun run = await dungeonClient.StartRunAsync(
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            [new DungeonParticipant(Guid.NewGuid(), Guid.NewGuid())],
-            5,
-            null,
+            SoloStart(5),
             TestContext.Current.CancellationToken
         );
 
@@ -121,11 +150,7 @@ public sealed class DungeonGrpcClientTests
 
         Func<Task> action = () =>
             dungeonClient.StartRunAsync(
-                Guid.NewGuid(),
-                Guid.NewGuid(),
-                [new DungeonParticipant(Guid.NewGuid(), Guid.NewGuid())],
-                dungeonLevel: 1,
-                seed: null,
+                SoloStart(1),
                 cancellationToken: TestContext.Current.CancellationToken
             );
 
@@ -152,11 +177,7 @@ public sealed class DungeonGrpcClientTests
 
         Func<Task> action = () =>
             dungeonClient.StartRunAsync(
-                Guid.NewGuid(),
-                Guid.NewGuid(),
-                [new DungeonParticipant(Guid.NewGuid(), Guid.NewGuid())],
-                dungeonLevel: 1,
-                seed: null,
+                SoloStart(1),
                 cancellationToken: TestContext.Current.CancellationToken
             );
 
@@ -210,6 +231,20 @@ public sealed class DungeonGrpcClientTests
             );
 
         action.Should().Throw<InvalidOperationException>();
+    }
+
+    private static DungeonRunStart SoloStart(int dungeonLevel)
+    {
+        Guid playerId = Guid.NewGuid();
+        return new DungeonRunStart(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            playerId,
+            playerId,
+            [new DungeonParticipant(Guid.NewGuid(), playerId)],
+            dungeonLevel,
+            null
+        );
     }
 
     private static Mock<DungeonRunService.DungeonRunServiceClient> CreateClient(

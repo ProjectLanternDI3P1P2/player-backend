@@ -111,6 +111,25 @@ Création -> Lobby -> Démarrage -> DungeonRun -> Fin -> Fermeture
 
 Au démarrage, le créateur lance la session et Player appelle `CreateDungeonRun` sur Dungeon. Cet appel est idempotent : un retry réseau de la même commande ne doit pas créer un second donjon.
 
+### États de la session
+
+| État | Signification | Terminal |
+|---|---|---|
+| `Lobby` | Préparation : les héros sont choisis, pas encore de donjon | non |
+| `Pending` | Démarrage demandé, le `DungeonRun` est en cours de création | non |
+| `Active` | Le run est en cours de jeu | non |
+| `Paused` | Le run est suspendu et peut reprendre | non |
+| `Completed` | Le donjon a été gagné | oui |
+| `Defeated` | Les héros ont été vaincus | oui |
+| `Abandoned` | Les joueurs ont quitté la session | oui |
+| `Failed` | La session s'est terminée sur une défaillance technique | oui |
+
+Les transitions autorisées sont dans `GameSessionStatusExtensions.CanTransitionTo` : `Lobby` -> `Pending` / `Active` / `Abandoned`, `Pending` -> `Active` / `Abandoned` / `Failed`, `Active` -> `Paused` / `Completed` / `Defeated` / `Abandoned` / `Failed`, `Paused` -> `Active` / `Completed` / `Defeated` / `Abandoned` / `Failed`. Tout autre changement est refusé par une `InvalidSessionTransitionException` (409). Chaque changement accepté est enregistré comme `GameSessionTransition` (source, cible, cause, acteur, date) : `GameSessionTransitions.Apply` pour les états ouverts et `GameSessionTermination.Close` pour les états terminaux, qui date aussi la fin et libère les héros.
+
+Une session terminale ne revient jamais : aucune transition ne part d'un état terminal. `Pending` et `Paused` font partie du catalogue mais aucun flux ne les produit encore : le démarrage passe directement de `Lobby` à `Active`. Un run perdu est fermé en `Defeated` (cause `Defeat`) ; `Failed` reste réservé aux défaillances techniques.
+
+Un participant lit l'état via `GetSessionSnapshot` : état, héros, référence du donjon, `CreatedAt`, `StartedAt`, `LastActiveAt`, `EndedAt` et, pour un état terminal, la raison (`FailureReason`). Malgré son nom, `FailureReason` porte la raison de terminaison de tous les états terminaux, victoire comprise (`Victory`, `Defeat`, `PlayerAbandoned`...) : le nom est conservé pour ne pas casser le contrat du front.
+
 ## 7. Communication entre Player et Dungeon
 
 Deux mécanismes sont utilisés selon le sens de communication.

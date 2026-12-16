@@ -74,19 +74,13 @@ public sealed class ChangeSessionHeroCommandHandler(IGameSessionRepository repos
             };
             session.Members.Add(replacement);
             repository.AddMember(replacement);
-            repository.AddTransition(
-                new GameSessionTransition
-                {
-                    Id = Guid.NewGuid(),
-                    SessionId = session.Id,
-                    SourceStatus = GameSessionStatus.Lobby,
-                    TargetStatus = GameSessionStatus.Lobby,
-                    Cause = "HeroChanged",
-                    Actor = "player",
-                    OccurredAt = now,
-                }
+            GameSessionTransitions.RecordWithoutChange(
+                repository,
+                session,
+                cause: "HeroChanged",
+                actor: "player",
+                now
             );
-            session.LastActiveAt = now;
         }
 
         repository.AddIdempotencyKey(

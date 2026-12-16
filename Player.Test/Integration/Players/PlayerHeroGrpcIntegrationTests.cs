@@ -13,6 +13,47 @@ namespace Player.Test.Integration.Players;
 public sealed class PlayerHeroGrpcIntegrationTests(PlayerEndpointFixture fixture)
 {
     [Fact]
+    public async Task ResolvePlayerId_UsesTheExternalSubjectNotTheInternalId()
+    {
+        Guid playerId = Guid.NewGuid();
+        string subject = Guid.NewGuid().ToString();
+        await fixture.SeedAsync(context =>
+        {
+            context.Players.Add(
+                new Player.Domain.Entities.Player
+                {
+                    Id = playerId,
+                    ExternalUserId = subject,
+                    DisplayName = "Dungeon player",
+                    AccountStatus = "Active",
+                    CreatedAt = DateTimeOffset.UtcNow,
+                }
+            );
+            return Task.CompletedTask;
+        });
+        using GrpcChannel channel = fixture.CreateGrpcChannel();
+        var client = new PlayerIdentityService.PlayerIdentityServiceClient(channel);
+        CancellationToken token = TestContext.Current.CancellationToken;
+
+        ResolvePlayerIdReply reply = await client.ResolvePlayerIdAsync(
+            new ResolvePlayerIdRequest { ExternalUserId = subject },
+            cancellationToken: token
+        );
+        reply.PlayerId.Should().Be(playerId.ToString());
+
+        Func<Task> unknownSubject = () =>
+            client
+                .ResolvePlayerIdAsync(
+                    new ResolvePlayerIdRequest { ExternalUserId = playerId.ToString() },
+                    cancellationToken: token
+                )
+                .ResponseAsync;
+        (await unknownSubject.Should().ThrowAsync<RpcException>())
+            .Which.StatusCode.Should()
+            .Be(StatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task GetHeroAppearance_HeroWithAChosenAppearance_ReturnsIt()
     {
         Guid heroId = await SeedHeroAsync(skinTone: 6, hairStyle: "dap1", hairColor: 9);

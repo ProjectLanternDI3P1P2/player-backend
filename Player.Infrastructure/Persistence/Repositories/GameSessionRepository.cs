@@ -71,14 +71,15 @@ public sealed class GameSessionRepository(PlayerDbContext dbContext) : IGameSess
         CancellationToken cancellationToken
     )
     {
-        string lobby = GameSessionStatus.Lobby.ToString();
-        string active = GameSessionStatus.Active.ToString();
+        string[] openStatuses = GameSessionStatusExtensions
+            .OpenStatuses.Select(status => status.ToString())
+            .ToArray();
         string activeMember = GameSessionMemberStatus.Active.ToString();
         return await dbContext
             .GameSessions.FromSql(
                 $"""
                 SELECT * FROM game_session
-                WHERE status IN ({lobby}, {active})
+                WHERE status = ANY({openStatuses})
                   AND id IN (
                       SELECT session_id FROM game_session_member
                       WHERE hero_id = {heroId} AND member_status = {activeMember}
@@ -100,10 +101,7 @@ public sealed class GameSessionRepository(PlayerDbContext dbContext) : IGameSess
             .GameSessionMembers.Where(member =>
                 member.HeroId == heroId
                 && member.MemberStatus == GameSessionMemberStatus.Active
-                && (
-                    member.GameSession.Status == GameSessionStatus.Lobby
-                    || member.GameSession.Status == GameSessionStatus.Active
-                )
+                && GameSessionStatusExtensions.OpenStatuses.Contains(member.GameSession.Status)
             )
             .Select(member => (Guid?)member.SessionId)
             .FirstOrDefaultAsync(cancellationToken);

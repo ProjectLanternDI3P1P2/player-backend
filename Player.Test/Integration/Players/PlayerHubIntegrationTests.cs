@@ -63,22 +63,36 @@ public sealed class PlayerHubIntegrationTests(PlayerEndpointFixture fixture)
         lobby.GetProperty("members").GetArrayLength().Should().Be(1);
         Guid sessionId = lobby.GetProperty("sessionId").GetGuid();
 
-        fixture.SetDungeonClient(
-            new StubDungeonClient(new DungeonRun(dungeonRunId, "dungeon-seed"))
-        );
+        var dungeon = new StubDungeonClient(new DungeonRun(dungeonRunId, "dungeon-seed"));
+        fixture.SetDungeonClient(dungeon);
+        var command = new
+        {
+            commandId = Guid.NewGuid(),
+            sessionId,
+            // A client cannot override the authenticated player or the stored lobby creator.
+            playerId = Guid.NewGuid(),
+            creatorPlayerId = Guid.NewGuid(),
+        };
         JsonElement started = await InvokeAndReadBroadcastAsync(
             socket,
             "start-session",
             "StartSession",
-            new
-            {
-                commandId = Guid.NewGuid(),
-                playerId,
-                sessionId,
-            }
+            command
         );
         started.GetProperty("state").GetString().Should().Be("Active");
         started.GetProperty("dungeonRunId").GetGuid().Should().Be(dungeonRunId);
+        JsonElement replay = await InvokeAndReadBroadcastAsync(
+            socket,
+            "replay-start-session",
+            "StartSession",
+            command
+        );
+        replay.GetProperty("alreadyExists").GetBoolean().Should().BeTrue();
+        replay.GetProperty("dungeonRunId").GetGuid().Should().Be(dungeonRunId);
+        DungeonRunStart start = dungeon.Starts.Should().ContainSingle().Which;
+        start.CommandId.Should().Be(command.commandId);
+        start.RequestedByPlayerId.Should().Be(playerId);
+        start.CreatorPlayerId.Should().Be(playerId);
     }
 
     [Fact]
@@ -344,13 +358,15 @@ public sealed class PlayerHubIntegrationTests(PlayerEndpointFixture fixture)
 
     private sealed class StubDungeonClient(DungeonRun run) : IDungeonClient
     {
+        public List<DungeonRunStart> Starts { get; } = [];
+
         public Task<DungeonRun> StartRunAsync(
-            Guid commandId,
-            Guid sessionId,
-            IReadOnlyList<DungeonParticipant> participants,
-            int dungeonLevel,
-            string? seed,
+            DungeonRunStart start,
             CancellationToken cancellationToken
-        ) => Task.FromResult(run);
+        )
+        {
+            Starts.Add(start);
+            return Task.FromResult(run);
+        }
     }
 }

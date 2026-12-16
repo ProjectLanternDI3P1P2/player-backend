@@ -10,14 +10,12 @@ public sealed class GameClientCorsPolicyConfiguration(IOptions<GameClientCorsOpt
     public void Configure(AspNetCorsOptions corsOptions)
     {
         GameClientCorsOptions settings = options.Value;
-        corsOptions.AddPolicy(
-            Extensions.BuilderExtension.GameClientCorsPolicy,
-            policy =>
-                policy
-                    .WithOrigins(settings.AllowedOrigins)
-                    .AllowAnyHeader()
-                    .AllowAnyMethod()
-                    .AllowCredentials()
+        corsOptions.AddPolicy(Extensions.BuilderExtension.GameClientCorsPolicy, policy =>
+            policy
+                .WithOrigins(settings.AllowedOrigins)
+                .AllowAnyHeader()
+                .AllowAnyMethod()
+                .AllowCredentials()
         );
     }
 }

@@ -3,7 +3,7 @@ ARG DOTNET_SDK_PLATFORM=linux/amd64
 FROM --platform=${DOTNET_SDK_PLATFORM} mcr.microsoft.com/dotnet/sdk:10.0 AS contracts
 WORKDIR /contracts
 COPY --from=dungeon-contracts . .
-RUN dotnet pack Dungeon.Contracts/Dungeon.Contracts.csproj -p:Version=9.0.0 --configuration Release --output /local-packages
+RUN dotnet pack Dungeon.Contracts/Dungeon.Contracts.csproj --configuration Release --output /local-packages
 
 FROM --platform=${DOTNET_SDK_PLATFORM} mcr.microsoft.com/dotnet/sdk:10.0 AS leaderboard-package
 WORKDIR /contracts

@@ -98,6 +98,25 @@ Creation -> Lobby -> Start -> DungeonRun -> End -> Close
 
 At start, the creator starts the session and Player calls `CreateDungeonRun` on Dungeon. The call is idempotent: retrying the same network command must not create a second dungeon.
 
+### Session states
+
+| State | Meaning | Terminal |
+|---|---|---|
+| `Lobby` | Preparation: heroes are chosen, no dungeon yet | no |
+| `Pending` | Start requested, the dungeon run is being created | no |
+| `Active` | The run is being played | no |
+| `Paused` | The run is suspended and can resume | no |
+| `Completed` | The dungeon was won | yes |
+| `Defeated` | The heroes were defeated | yes |
+| `Abandoned` | The players left the session | yes |
+| `Failed` | The session ended on a technical failure | yes |
+
+The allowed transitions live in `GameSessionStatusExtensions.CanTransitionTo`: `Lobby` -> `Pending` / `Active` / `Abandoned`, `Pending` -> `Active` / `Abandoned` / `Failed`, `Active` -> `Paused` / `Completed` / `Defeated` / `Abandoned` / `Failed`, `Paused` -> `Active` / `Completed` / `Defeated` / `Abandoned` / `Failed`. Any other move is refused with `InvalidSessionTransitionException` (409). Every accepted change is recorded as a `GameSessionTransition` (source, target, cause, actor, date): `GameSessionTransitions.Apply` for the open states, and `GameSessionTermination.Close` for the terminal ones, which also stamps the end and releases the heroes.
+
+A terminal session never comes back: no transition leaves a terminal state. `Pending` and `Paused` are part of the catalogue but no flow produces them yet: starting a session goes straight from `Lobby` to `Active`. A lost run is closed as `Defeated` (cause `Defeat`); `Failed` is kept for technical failures.
+
+A participant reads the state through `GetSessionSnapshot`: state, heroes, dungeon reference, `CreatedAt`, `StartedAt`, `LastActiveAt`, `EndedAt` and, for a terminal state, the reason (`FailureReason`). Despite its name, `FailureReason` carries the termination reason of every terminal state, victory included (`Victory`, `Defeat`, `PlayerAbandoned`...): the name is kept so that the front contract does not break.
+
 ## 7. Player and Dungeon communication
 
 Player calls Dungeon synchronously through gRPC to create or abandon a run:

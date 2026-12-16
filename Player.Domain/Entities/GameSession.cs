@@ -13,7 +13,10 @@ public sealed class GameSession
     public int? DungeonLevel { get; set; }
     public string? DungeonSeed { get; set; }
     public bool ProgressionRecorded { get; set; }
+
+    /// <summary>Why the session ended. Null until it reaches a terminal state.</summary>
     public string? TerminationReason { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? StartedAt { get; set; }
     public DateTimeOffset? LastActiveAt { get; set; }
     public DateTimeOffset? EndedAt { get; set; }

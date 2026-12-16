@@ -15,10 +15,9 @@ public static class GrpcServiceRegistration
         IConfiguration configuration
     )
     {
-        DungeonGrpcClientOptions dungeonGrpcClientOptions =
-            configuration
-                .GetSection(DungeonGrpcClientOptions.SectionName)
-                .Get<DungeonGrpcClientOptions>()
+        DungeonGrpcClientOptions dungeonGrpcClientOptions = configuration
+            .GetSection(DungeonGrpcClientOptions.SectionName)
+            .Get<DungeonGrpcClientOptions>()
             ?? new DungeonGrpcClientOptions();
 
         ValidateDungeonGrpcClientOptions(dungeonGrpcClientOptions);
@@ -28,7 +27,8 @@ public static class GrpcServiceRegistration
             .AddGrpcClient<DungeonRunService.DungeonRunServiceClient>(options =>
                 options.Address = new Uri(dungeonGrpcClientOptions.Address)
             )
-            .Services.AddScoped<IDungeonClient, DungeonGrpcClient>();
+            .Services.AddScoped<IDungeonClient, DungeonGrpcClient>()
+            .AddScoped<IDungeonRunAbandoner, DungeonGrpcClient>();
     }
 
     private static void ValidateDungeonGrpcClientOptions(DungeonGrpcClientOptions options)

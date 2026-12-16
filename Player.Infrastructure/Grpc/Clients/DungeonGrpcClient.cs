@@ -10,26 +10,24 @@ namespace Player.Infrastructure.Grpc.Clients;
 public sealed class DungeonGrpcClient(
     DungeonRunService.DungeonRunServiceClient client,
     IOptions<DungeonGrpcClientOptions> options
-) : IDungeonClient
+) : IDungeonClient, IDungeonRunAbandoner
 {
     public async Task<DungeonRun> StartRunAsync(
-        Guid commandId,
-        Guid sessionId,
-        IReadOnlyList<DungeonParticipant> participants,
-        int dungeonLevel,
-        string? seed,
+        DungeonRunStart start,
         CancellationToken cancellationToken
     )
     {
         var request = new CreateDungeonRunRequest
         {
-            CommandId = commandId.ToString(),
-            GameSessionId = sessionId.ToString(),
-            DungeonLevel = dungeonLevel,
-            Seed = seed ?? string.Empty,
+            CommandId = start.CommandId.ToString(),
+            GameSessionId = start.SessionId.ToString(),
+            RequestedByPlayerId = start.RequestedByPlayerId.ToString(),
+            CreatorPlayerId = start.CreatorPlayerId.ToString(),
+            DungeonLevel = start.DungeonLevel,
+            Seed = start.Seed ?? string.Empty,
         };
         request.Participants.Add(
-            participants.Select(participant => new DungeonRunParticipant
+            start.Participants.Select(participant => new DungeonRunParticipant
             {
                 HeroId = participant.HeroId.ToString(),
                 PlayerId = participant.PlayerId.ToString(),
@@ -65,5 +63,25 @@ public sealed class DungeonGrpcClient(
         {
             throw new HttpRequestException("Dungeon is unavailable.", exception);
         }
+    }
+
+    public async Task<bool> AbandonRunAsync(
+        Guid sessionId,
+        Guid runId,
+        CancellationToken cancellationToken
+    )
+    {
+        AbandonDungeonRunResponse response = await client.AbandonDungeonRunAsync(
+            new AbandonDungeonRunRequest
+            {
+                GameSessionId = sessionId.ToString(),
+                RunId = runId.ToString(),
+            },
+            new CallOptions(
+                deadline: DateTime.UtcNow.AddSeconds(options.Value.TimeoutSeconds),
+                cancellationToken: cancellationToken
+            )
+        );
+        return response.Abandoned;
     }
 }

@@ -131,8 +131,8 @@ public sealed class DeleteHeroIntegrationTests(PlayerEndpointFixture fixture)
             creation,
             transaction,
             """
-            INSERT INTO game_session (id, creator_player_id, status, mode, progression_recorded, last_active_at)
-            VALUES (@session, @player, 'Lobby', 'Solo', false, now());
+            INSERT INTO game_session (id, creator_player_id, status, mode, progression_recorded, created_at, last_active_at)
+            VALUES (@session, @player, 'Lobby', 'Solo', false, now(), now());
             INSERT INTO game_session_member (session_id, hero_id, member_status, joined_at)
             VALUES (@session, @hero, 'Active', now());
             """,

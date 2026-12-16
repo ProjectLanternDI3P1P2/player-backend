@@ -33,6 +33,7 @@ public sealed class PlayerHubTests
         Guid playerId = Guid.NewGuid();
         Guid heroId = Guid.NewGuid();
         Guid sessionId = Guid.NewGuid();
+        var createdAt = new DateTimeOffset(2026, 12, 14, 9, 0, 0, TimeSpan.Zero);
         var sender = new Mock<ISender>();
         sender
             .Setup(service =>
@@ -51,6 +52,10 @@ public sealed class PlayerHubTests
                     null,
                     null,
                     null,
+                    createdAt,
+                    createdAt.AddMinutes(1),
+                    createdAt.AddMinutes(2),
+                    createdAt.AddMinutes(3),
                     false
                 )
             );
@@ -83,6 +88,10 @@ public sealed class PlayerHubTests
 
         acknowledgement.Accepted.Should().BeTrue();
         acknowledgement.Session!.State.Should().Be("Lobby");
+        acknowledgement.Session.CreatedAt.Should().Be(createdAt);
+        acknowledgement.Session.StartedAt.Should().Be(createdAt.AddMinutes(1));
+        acknowledgement.Session.LastActiveAt.Should().Be(createdAt.AddMinutes(2));
+        acknowledgement.Session.EndedAt.Should().Be(createdAt.AddMinutes(3));
         groups.Verify(
             value =>
                 value.AddToGroupAsync("connection-1", groupName, It.IsAny<CancellationToken>()),

@@ -69,23 +69,14 @@ public sealed class CreateSoloLobbyCommandHandler(IGameSessionRepository reposit
             throw new HeroAlreadyInSessionException(hero.Id, openSessionId.Value);
 
         DateTimeOffset now = clock.UtcNow;
-        var transition = new GameSessionTransition
-        {
-            Id = Guid.NewGuid(),
-            SourceStatus = GameSessionStatus.None,
-            TargetStatus = GameSessionStatus.Lobby,
-            Cause = "LobbyCreated",
-            Actor = "player",
-            OccurredAt = now,
-        };
         var session = new GameSession
         {
             Id = Guid.NewGuid(),
             CreatorPlayerId = request.PlayerId,
-            Status = GameSessionStatus.Lobby,
+            Status = GameSessionStatus.None,
+            CreatedAt = now,
             Mode = "Solo",
             DungeonSeed = dungeonSeed,
-            LastActiveAt = now,
             Members =
             [
                 new GameSessionMember
@@ -96,9 +87,16 @@ public sealed class CreateSoloLobbyCommandHandler(IGameSessionRepository reposit
                     JoinedAt = now,
                 },
             ],
-            Transitions = [transition],
         };
         repository.Add(session);
+        GameSessionTransition transition = GameSessionTransitions.Apply(
+            repository,
+            session,
+            GameSessionStatus.Lobby,
+            cause: "LobbyCreated",
+            actor: "player",
+            now
+        );
         repository.AddIdempotencyKey(
             new IdempotencyKey
             {

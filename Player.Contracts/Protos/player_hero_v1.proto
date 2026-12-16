@@ -17,6 +17,19 @@ service PlayerHeroService {
   rpc GetCombatantSnapshot (GetCombatantSnapshotRequest) returns (CombatantSnapshotReply);
 }
 
+// Read-only identity lookup for internal consumers of the Gateway's user identity.
+service PlayerIdentityService {
+  rpc ResolvePlayerId (ResolvePlayerIdRequest) returns (ResolvePlayerIdReply);
+}
+
+message ResolvePlayerIdRequest {
+  string external_user_id = 1;
+}
+
+message ResolvePlayerIdReply {
+  string player_id = 1;
+}
+
 message GetHeroAppearanceRequest {
   // RFC 4122 textual UUID of the hero, owned by Player.
   string hero_id = 1;

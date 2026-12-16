@@ -52,7 +52,7 @@ public sealed class ListHeroesIntegrationTests(PlayerEndpointFixture fixture)
                 options => options.WithStrictOrdering().Excluding(hero => hero.ActiveSession)
             );
         heroes![0].ActiveSession.Should().BeNull();
-        heroes[1].ActiveSession!.State.Should().Be("Started");
+        heroes[1].ActiveSession!.State.Should().Be("Active");
         heroes[1].ActiveSession!.Id.Should().NotBeEmpty();
     }
 
@@ -102,7 +102,7 @@ public sealed class ListHeroesIntegrationTests(PlayerEndpointFixture fixture)
         var activeSession = new GameSession
         {
             Id = Guid.NewGuid(),
-            Status = GameSessionStatus.Started,
+            Status = GameSessionStatus.Active,
             Mode = "Solo",
             Members =
             [

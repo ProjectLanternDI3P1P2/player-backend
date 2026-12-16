@@ -32,8 +32,8 @@ public sealed class PlayerLobbyRabbitMqIntegrationTests
         );
         string port = Environment.GetEnvironmentVariable("PLAYER_TEST_RABBITMQ_PORT") ?? "5672";
         string user = Environment.GetEnvironmentVariable("PLAYER_TEST_RABBITMQ_USER") ?? "guest";
-        string password =
-            Environment.GetEnvironmentVariable("PLAYER_TEST_RABBITMQ_PASSWORD") ?? "guest";
+        string password = Environment.GetEnvironmentVariable("PLAYER_TEST_RABBITMQ_PASSWORD")
+            ?? "guest";
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(
             TestContext.Current.CancellationToken
         );
@@ -180,8 +180,8 @@ public sealed class PlayerLobbyRabbitMqIntegrationTests
         );
         string port = Environment.GetEnvironmentVariable("PLAYER_TEST_RABBITMQ_PORT") ?? "5672";
         string user = Environment.GetEnvironmentVariable("PLAYER_TEST_RABBITMQ_USER") ?? "guest";
-        string password =
-            Environment.GetEnvironmentVariable("PLAYER_TEST_RABBITMQ_PASSWORD") ?? "guest";
+        string password = Environment.GetEnvironmentVariable("PLAYER_TEST_RABBITMQ_PASSWORD")
+            ?? "guest";
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(
             TestContext.Current.CancellationToken
         );
@@ -321,7 +321,7 @@ public sealed class PlayerLobbyRabbitMqIntegrationTests
                 session => session.EndedAt is not null,
                 cancellationToken
             );
-            closed.Status.Should().Be(GameSessionStatus.Failed);
+            closed.Status.Should().Be(GameSessionStatus.Defeated);
             closed.Members.Single().Hero.Level.Should().Be(4);
             closed.Members.Single().Hero.DungeonLevel.Should().Be(1);
             closed.TerminationReason.Should().Be("Defeat");

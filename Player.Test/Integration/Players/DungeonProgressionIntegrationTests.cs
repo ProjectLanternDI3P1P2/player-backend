@@ -36,11 +36,14 @@ public sealed class DungeonProgressionIntegrationTests(PlayerEndpointFixture fix
         dungeon
             .Setup(client =>
                 client.StartRunAsync(
-                    It.IsAny<Guid>(),
-                    session.Id,
-                    It.Is<IReadOnlyList<DungeonParticipant>>(party => party.Count == 2),
-                    5,
-                    null,
+                    It.Is<DungeonRunStart>(start =>
+                        start.SessionId == session.Id
+                        && start.RequestedByPlayerId == session.CreatorPlayerId
+                        && start.CreatorPlayerId == session.CreatorPlayerId
+                        && start.Participants.Count == 2
+                        && start.DungeonLevel == 5
+                        && start.Seed == null
+                    ),
                     It.IsAny<CancellationToken>()
                 )
             )

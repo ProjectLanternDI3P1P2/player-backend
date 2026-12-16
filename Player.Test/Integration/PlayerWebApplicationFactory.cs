@@ -52,11 +52,7 @@ public sealed class PlayerWebApplicationFactory(
     private sealed class UnavailableDungeonClient : IDungeonClient
     {
         public Task<DungeonRun> StartRunAsync(
-            Guid commandId,
-            Guid sessionId,
-            IReadOnlyList<DungeonParticipant> participants,
-            int dungeonLevel,
-            string? seed,
+            DungeonRunStart start,
             CancellationToken cancellationToken
         ) => Task.FromException<DungeonRun>(new HttpRequestException());
     }
@@ -64,21 +60,8 @@ public sealed class PlayerWebApplicationFactory(
     private sealed class DelegatingDungeonClient(Func<IDungeonClient> current) : IDungeonClient
     {
         public Task<DungeonRun> StartRunAsync(
-            Guid commandId,
-            Guid sessionId,
-            IReadOnlyList<DungeonParticipant> participants,
-            int dungeonLevel,
-            string? seed,
+            DungeonRunStart start,
             CancellationToken cancellationToken
-        ) =>
-            current()
-                .StartRunAsync(
-                    commandId,
-                    sessionId,
-                    participants,
-                    dungeonLevel,
-                    seed,
-                    cancellationToken
-                );
+        ) => current().StartRunAsync(start, cancellationToken);
     }
 }

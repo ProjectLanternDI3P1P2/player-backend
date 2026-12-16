@@ -56,7 +56,7 @@ The optional `results_in` relationship from `MATCHMAKING_GROUP` to `GAME_SESSION
 
 | Entity | Main attributes | Purpose |
 | --- | --- | --- |
-| `GAME_SESSION` | `session_id` (PK), status, mode, `dungeon_run_id`, seed, timestamps, termination reason | A game owned by Player. |
+| `GAME_SESSION` | `session_id` (PK), status, mode, `dungeon_run_id`, seed, `created_at`, started/last-active/ended timestamps, termination reason | A game owned by Player. |
 | `GAME_SESSION_MEMBER` | `session_id` + `hero_id` (PK/FK), member status, join/leave timestamps | A hero's participation in a session. |
 | `GAME_SESSION_TRANSITION` | `transition_id` (PK), `session_id` (FK), source/target status, cause, actor, timestamp | Audit record for session transitions. |
 
@@ -86,4 +86,4 @@ Likewise, `dungeon_run_id` is not a foreign key to a local `DungeonRun` table. D
 
 ## MCD scope
 
-This is a conceptual model and persistence guide. It does not lock down SQL migrations, the complete status catalogue, or gRPC and RabbitMQ contract formats. Cross-row controls — group size, hero ownership, roster locking, and concurrent deduplication — require transactions, targeted unique constraints, and appropriate application locks.
+This is a conceptual model and persistence guide. It does not lock down SQL migrations, or gRPC and RabbitMQ contract formats. Cross-row controls — group size, hero ownership, roster locking, and concurrent deduplication — require transactions, targeted unique constraints, and appropriate application locks.

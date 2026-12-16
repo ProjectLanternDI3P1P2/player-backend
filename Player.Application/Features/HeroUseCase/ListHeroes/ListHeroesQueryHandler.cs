@@ -33,9 +33,7 @@ public sealed class ListHeroesQueryHandler(IHeroRepository repository)
                 member.LeftAt is null && member.GameSession.EndedAt is null
             )
             .Select(member => member.GameSession)
-            .OrderByDescending(session =>
-                session.Status is GameSessionStatus.Started or GameSessionStatus.Active
-            )
+            .OrderByDescending(session => session.Status.IsRunning())
             .FirstOrDefault();
 
         return new HeroSummary(

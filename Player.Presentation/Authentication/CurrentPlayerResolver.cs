@@ -19,8 +19,8 @@ public sealed class CurrentPlayerResolver(PlayerDbContext dbContext, IClock cloc
 
     public async Task<Guid> ResolveAsync(HttpContext? context, CancellationToken cancellationToken)
     {
-        string externalUserId =
-            context?.Request.Headers[UserIdHeader].FirstOrDefault()?.Trim() ?? "";
+        string externalUserId = context?.Request.Headers[UserIdHeader].FirstOrDefault()?.Trim()
+            ?? "";
         if (string.IsNullOrWhiteSpace(externalUserId))
         {
             throw new UnauthorizedException("The authenticated user identity is missing.");
@@ -37,7 +37,9 @@ public sealed class CurrentPlayerResolver(PlayerDbContext dbContext, IClock cloc
 
         //TODO: Supprimer ça : Création du player à la création du compte keycloak plutôt qu'à un appel random
         string? username = context?.Request.Headers[UsernameHeader].FirstOrDefault()?.Trim();
-        Guid playerId = Guid.NewGuid();
+        // Other services know the player by X-User-Id (ADR-GLOB-004): a separate id would be refused
+        // by Dungeon, whose roster holds the id sent by Player.
+        Guid playerId = Guid.TryParse(externalUserId, out Guid userId) ? userId : Guid.NewGuid();
         string displayName = string.IsNullOrWhiteSpace(username)
             ? $"Player-{playerId.ToString("N")[..8]}"
             : username[..Math.Min(username.Length, 100)];

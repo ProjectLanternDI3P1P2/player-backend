@@ -26,6 +26,7 @@ public sealed class GameSessionConfiguration : IEntityTypeConfiguration<GameSess
             .Property(x => x.TerminationReason)
             .HasColumnName("termination_reason")
             .HasMaxLength(100);
+        builder.Property(x => x.CreatedAt).HasColumnName("created_at");
         builder.Property(x => x.StartedAt).HasColumnName("started_at");
         builder.Property(x => x.LastActiveAt).HasColumnName("last_active_at");
         builder.Property(x => x.EndedAt).HasColumnName("ended_at");
