@@ -27,14 +27,11 @@ public sealed class StuckSessionMetricsTests
         using TestMeterFactory factory = new();
         var metrics = new StuckSessionMetrics(factory);
 
-        List<(string Name, long Value)> measurements = Measure(
-            factory,
-            () =>
-            {
-                metrics.SetStuckSessionCount(4);
-                metrics.SetStuckSessionCount(7);
-            }
-        );
+        List<(string Name, long Value)> measurements = Measure(factory, () =>
+        {
+            metrics.SetStuckSessionCount(4);
+            metrics.SetStuckSessionCount(7);
+        });
 
         measurements
             .Should()

@@ -119,11 +119,11 @@ A participant reads the state through `GetSessionSnapshot`: state, heroes, dunge
 
 ### Stuck sessions (US-PLAYER-18)
 
-If Dungeon or RabbitMQ fails, a session can stay open forever and lock its heroes. Player makes such sessions visible to operators and lets them repair them. The full procedure is in the [runbook](../runbooks/stuck-sessions.md); the design choices are in ADR 0037.
+If Dungeon or RabbitMQ fails, a session can stay open forever and lock its heroes. Player makes such sessions visible to operators and lets them repair them. The full procedure is in the [runbook](../runbooks/stuck-sessions.md); the design choices are in [ADR 0038](../adr/0038-gate-operator-endpoints-with-a-dedicated-role-and-serve-metrics-on-a-management-port.md).
 
 - **Detection** (`StuckSessionRules`, mirrored in SQL by `GameSessionRepository.StuckSessions`; keep both aligned):
   - status `Pending` or `Active`, with a null `EndedAt` (`Paused` is excluded: a pause is expected inactivity);
-  - last activity (`LastActiveAt ?? StartedAt`) older than `StuckSessions:InactivityThresholdMinutes` (30 min by default);
+  - last activity (`LastActiveAt ?? StartedAt`) older than `StuckSessions:InactivityThresholdMinutes` (240 min = 4 h by default; Player gets no heartbeat during a run, so the threshold must exceed the longest legitimate run);
   - a session with neither date is considered stuck;
   - `Lobby` is excluded.
 - **Routes**, restricted to the Keycloak role `player-ops`:

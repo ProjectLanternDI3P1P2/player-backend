@@ -73,7 +73,7 @@ public sealed class OpsSessionsIntegrationTests(PlayerEndpointFixture fixture)
                     playerId,
                     heroIds[0],
                     GameSessionStatus.Active,
-                    now.AddHours(-2)
+                    now.AddHours(-5)
                 )
             );
             context.Add(
@@ -85,7 +85,7 @@ public sealed class OpsSessionsIntegrationTests(PlayerEndpointFixture fixture)
                     playerId,
                     heroIds[2],
                     GameSessionStatus.Lobby,
-                    now.AddHours(-2)
+                    now.AddHours(-5)
                 )
             );
             await context.SaveChangesAsync();
@@ -101,7 +101,7 @@ public sealed class OpsSessionsIntegrationTests(PlayerEndpointFixture fixture)
         ReportResponse? report = await response.Content.ReadFromJsonAsync<ReportResponse>(
             TestContext.Current.CancellationToken
         );
-        report!.InactivityThresholdMinutes.Should().Be(30);
+        report!.InactivityThresholdMinutes.Should().Be(240);
         report
             .Sessions.Should()
             .ContainSingle(session => session.SessionId == stuckSessionId)
@@ -125,7 +125,7 @@ public sealed class OpsSessionsIntegrationTests(PlayerEndpointFixture fixture)
         await fixture.SeedAsync(async context =>
         {
             context.Add(
-                Session(sessionId, playerId, heroId, GameSessionStatus.Active, now.AddHours(-2))
+                Session(sessionId, playerId, heroId, GameSessionStatus.Active, now.AddHours(-5))
             );
             await context.SaveChangesAsync();
         });
@@ -226,7 +226,7 @@ public sealed class OpsSessionsIntegrationTests(PlayerEndpointFixture fixture)
                     playerId,
                     heroIds[0],
                     GameSessionStatus.Lobby,
-                    DateTimeOffset.UtcNow.AddHours(-2)
+                    DateTimeOffset.UtcNow.AddHours(-5)
                 )
             );
             await context.SaveChangesAsync();
@@ -256,7 +256,7 @@ public sealed class OpsSessionsIntegrationTests(PlayerEndpointFixture fixture)
                     playerId,
                     heroIds[0],
                     GameSessionStatus.Active,
-                    DateTimeOffset.UtcNow.AddHours(-2)
+                    DateTimeOffset.UtcNow.AddHours(-5)
                 )
             );
             await context.SaveChangesAsync();
@@ -305,7 +305,7 @@ public sealed class OpsSessionsIntegrationTests(PlayerEndpointFixture fixture)
                     playerId,
                     heroIds[0],
                     GameSessionStatus.Active,
-                    DateTimeOffset.UtcNow.AddHours(-2)
+                    DateTimeOffset.UtcNow.AddHours(-5)
                 )
             );
             await context.SaveChangesAsync();

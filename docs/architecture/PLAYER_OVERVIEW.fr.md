@@ -132,11 +132,11 @@ Un participant lit l'état via `GetSessionSnapshot` : état, héros, référence
 
 ### Sessions bloquées (US-PLAYER-18)
 
-Si Dungeon ou RabbitMQ tombe, une session peut rester ouverte sans fin et verrouiller ses héros. Player les rend visibles et réparables par un opérateur. La procédure complète est dans le [runbook](../runbooks/stuck-sessions.md), les choix dans l'ADR 0037.
+Si Dungeon ou RabbitMQ tombe, une session peut rester ouverte sans fin et verrouiller ses héros. Player les rend visibles et réparables par un opérateur. La procédure complète est dans le [runbook](../runbooks/stuck-sessions.md), les choix dans l'[ADR 0038](../adr/0038-gate-operator-endpoints-with-a-dedicated-role-and-serve-metrics-on-a-management-port.md).
 
 - **Détection** (`StuckSessionRules`, et sa copie SQL `GameSessionRepository.StuckSessions`, à garder alignées) :
   - statut `Pending` ou `Active`, avec `EndedAt` nul (`Paused` est exclu : une pause est une inactivité normale) ;
-  - dernière activité (`LastActiveAt ?? StartedAt`) antérieure à `StuckSessions:InactivityThresholdMinutes` (30 min par défaut) ;
+  - dernière activité (`LastActiveAt ?? StartedAt`) antérieure à `StuckSessions:InactivityThresholdMinutes` (240 min, soit 4 h, par défaut ; Player ne reçoit aucun signal de vie pendant un run, donc le seuil doit dépasser le plus long run légitime) ;
   - une session sans aucune date est considérée bloquée ;
   - le `Lobby` est exclu.
 - **Routes**, réservées au rôle Keycloak `player-ops` :

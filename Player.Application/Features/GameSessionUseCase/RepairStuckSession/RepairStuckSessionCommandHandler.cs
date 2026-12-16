@@ -12,7 +12,8 @@ namespace Player.Application.Features.GameSessionUseCase.RepairStuckSession;
 
 /// <summary>
 /// US-PLAYER-18. Never a silent update: the transition records the operator (Actor) and the
-/// reason (Cause), and the repair is logged. No call to Dungeon, like CloseEndedRun no event.
+/// reason (Cause), and the repair is logged. Like CloseEndedRun, it publishes no event and
+/// does not call Dungeon.
 /// </summary>
 public sealed class RepairStuckSessionCommandHandler(
     IGameSessionRepository repository,

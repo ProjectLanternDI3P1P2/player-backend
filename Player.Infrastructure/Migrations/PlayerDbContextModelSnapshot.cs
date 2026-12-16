@@ -94,6 +94,10 @@ namespace Player.Infrastructure.Migrations
                     b.HasIndex("MatchmakingGroupId")
                         .IsUnique();
 
+                    b.HasIndex("LastActiveAt", "StartedAt")
+                        .HasDatabaseName("IX_game_session_stuck_candidates")
+                        .HasFilter("status IN ('Pending', 'Active') AND ended_at IS NULL");
+
                     b.ToTable("game_session", (string)null);
                 });
 

@@ -4,10 +4,10 @@ using Player.Domain.Enums;
 namespace Player.Application.Features.GameSessionUseCase.StuckSessions;
 
 /// <summary>
-/// US-PLAYER-18. A session is stuck when it is Pending or Active (Paused is excluded: a pause is
-/// expected inactivity) and its last activity
-/// (LastActiveAt, else StartedAt) is older than the threshold; a session without any activity
-/// date is stuck. GameSessionRepository.StuckSessions translates the same rule to SQL.
+/// US-PLAYER-18. A session is stuck when it is Pending or Active and its last activity
+/// (LastActiveAt, else StartedAt) is older than the threshold. A session without any activity
+/// date is stuck. Paused is excluded because a pause is expected inactivity.
+/// GameSessionRepository.StuckSessions translates the same rule to SQL; keep both aligned.
 /// </summary>
 public static class StuckSessionRules
 {

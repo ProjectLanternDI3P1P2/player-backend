@@ -92,9 +92,9 @@ au niveau calculé par Player.
 - `Kestrel__Endpoints__Grpc__Url=http://+:8081`, `Protocols=Http2`.
 - `Kestrel__Endpoints__Metrics__Url=http://+:8082`, `Protocols=Http1` : port de
   management. `/metrics` (Prometheus) n'est servi que sur ce port, via
-  `RequireHost("*:8082")` (filtre sur l'en-tête Host, ADR 0037). Cible de scrape :
+  `RequireHost("*:8082")` (filtre sur l'en-tête Host, ADR 0038). Cible de scrape :
   `player:8082/metrics`, jamais via l'ingress.
-- `StuckSessions__InactivityThresholdMinutes` (30) et
+- `StuckSessions__InactivityThresholdMinutes` (240, soit 4 h) et
   `StuckSessions__MetricRefreshSeconds` (60) : sessions bloquées (US-PLAYER-18),
   valeurs > 0 validées au démarrage. Voir le [runbook](runbooks/stuck-sessions.md).
 - `Cors__AllowedOrigins__0` et `__1` : origines des deux fronts locaux.

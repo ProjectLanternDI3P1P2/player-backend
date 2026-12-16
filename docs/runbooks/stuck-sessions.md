@@ -5,9 +5,11 @@ Alertes concernées : `PlayerStuckSessions`, `PlayerStuckSessionsMetricAbsent`.
 Une session est **bloquée** quand :
 - elle est en `Pending` ou `Active` (une session `Paused` est exclue : une pause est une inactivité normale) ;
 - `ended_at` est nul ;
-- sa dernière activité (`last_active_at`, sinon `started_at`) est plus ancienne que `StuckSessions:InactivityThresholdMinutes` (30 min par défaut). Une session sans aucune de ces deux dates est aussi considérée bloquée.
+- sa dernière activité (`last_active_at`, sinon `started_at`) est plus ancienne que `StuckSessions:InactivityThresholdMinutes` (240 min, soit 4 h, par défaut). Une session sans aucune de ces deux dates est aussi considérée bloquée.
 
 Les sessions en `Lobby` ne sont pas concernées.
+
+**Attention aux runs longs.** Player ne reçoit aucun signal de vie pendant un run : `last_active_at` ne bouge qu'aux changements de statut. Un run légitime plus long que le seuil apparaît donc comme bloqué. C'est pourquoi le seuil par défaut est de 4 h, et pourquoi l'étape « Diagnostic » vérifie toujours le run côté Dungeon avant toute réparation.
 
 Tant qu'une session bloquée n'est pas réparée, ses héros restent verrouillés : un héros ne peut appartenir qu'à une seule session active.
 
@@ -26,7 +28,7 @@ curl -H "Authorization: Bearer $OPS_TOKEN" \
 ```
 
 La réponse contient :
-- `totalCount` ;
+- `totalCount` : compté par une requête distincte de la liste, il peut différer de quelques sessions ;
 - la liste, plafonnée à 500 sessions et triée de la plus ancienne activité à la plus récente. Pour chaque session : `sessionId`, `status`, `mode`, `creatorPlayerId`, `dungeonRunId`, `startedAt`, `lastActiveAt`, `inactiveForSeconds`, `blockedHeroIds`.
 
 Ensuite :

@@ -32,6 +32,11 @@ public sealed class GameSessionConfiguration : IEntityTypeConfiguration<GameSess
         builder.Property(x => x.EndedAt).HasColumnName("ended_at");
         builder.HasIndex(x => x.MatchmakingGroupId).IsUnique();
         builder.HasIndex(x => x.CreatorPlayerId);
+        // US-PLAYER-18: the stuck session count runs every minute on every replica.
+        builder
+            .HasIndex(x => new { x.LastActiveAt, x.StartedAt })
+            .HasDatabaseName("IX_game_session_stuck_candidates")
+            .HasFilter("status IN ('Pending', 'Active') AND ended_at IS NULL");
         builder
             .HasOne(x => x.MatchmakingGroup)
             .WithOne(x => x.GameSession)
