@@ -32,23 +32,27 @@ public sealed class CreateHeroCommandHandlerTests
                     Name = "Merlin",
                     ClassCode = "mage",
                     Level = 1,
-                    MaximumHealth = 45,
+                    MaximumHealth = 99,
                     UnlockedSkillCodes = new[] { "mage-bolt" },
                     AlreadyExists = false,
                 }
             );
-        repository.Verify(x => x.AddHero(It.Is<Hero>(hero => hero.Endurance == 0)), Times.Once);
+        repository.Verify(x => x.AddHero(It.IsAny<Hero>()), Times.Once);
         repository.Verify(x => x.AddIdempotencyKey(It.IsAny<IdempotencyKey>()), Times.Once);
     }
 
     [Theory]
-    [InlineData("warrior", 60, "warrior-strike")]
-    [InlineData("shaman", 50, "shaman-totem")]
-    [InlineData("mage", 45, "mage-bolt")]
-    public async Task Handle_EachAllowedClass_AppliesItsConfiguredBaseHealth(
+    [InlineData("warrior", 60, "warrior-strike", 18, 16, 9, 7)]
+    [InlineData("shaman", 50, "shaman-totem", 8, 13, 12, 17)]
+    [InlineData("mage", 45, "mage-bolt", 6, 9, 14, 20)]
+    public async Task Handle_EachAllowedClass_PersistsStartingAttributesAndReturnsFullHealth(
         string classCode,
         int baseHealth,
-        string skillCode
+        string skillCode,
+        int strength,
+        int endurance,
+        int agility,
+        int intelligence
     )
     {
         Guid playerId = Guid.NewGuid();
@@ -60,7 +64,19 @@ public sealed class CreateHeroCommandHandlerTests
             TestContext.Current.CancellationToken
         );
 
-        result.MaximumHealth.Should().Be(baseHealth);
+        repository.Verify(
+            x =>
+                x.AddHero(
+                    It.Is<Hero>(hero =>
+                        hero.Strength == strength
+                        && hero.Endurance == endurance
+                        && hero.Agility == agility
+                        && hero.Intelligence == intelligence
+                    )
+                ),
+            Times.Once
+        );
+        result.MaximumHealth.Should().Be(baseHealth + endurance * 6);
         result.UnlockedSkillCodes.Should().ContainSingle().Which.Should().Be(skillCode);
     }
 
