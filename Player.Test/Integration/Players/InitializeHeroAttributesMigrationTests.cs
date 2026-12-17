@@ -29,41 +29,46 @@ public sealed class InitializeHeroAttributesMigrationTests
         context.Players.Add(player);
         context.HeroClasses.AddRange(PlayerFakeDataGenerator.CreateHeroClasses());
         context.HeroClasses.Add(new HeroClass { Code = "other", Label = "Other" });
-        context.Heroes.AddRange(
-            Hero("warrior", "Warrior"),
-            Hero("mage", "Mage"),
-            Hero("shaman", "Shaman"),
-            Hero("other", "Other"),
-            Hero("mage", "Custom", agility: 3)
-        );
         await context.SaveChangesAsync(cancellationToken);
-        context.ChangeTracker.Clear();
+        await InsertHeroAsync("warrior", "Warrior");
+        await InsertHeroAsync("mage", "Mage");
+        await InsertHeroAsync("shaman", "Shaman");
+        await InsertHeroAsync("other", "Other");
+        await InsertHeroAsync("mage", "Custom", agility: 3);
 
         await context.Database.MigrateAsync(
             "20261217103701_InitializeHeroAttributes",
             cancellationToken
         );
 
-        var heroes = await context.Heroes.ToDictionaryAsync(h => h.Name, cancellationToken);
-        heroes.Values.Should().OnlyContain(h => h.Level == 7 && h.DungeonLevel == 3);
-        Attributes(heroes["Warrior"]).Should().Be((18, 16, 9, 7));
-        Attributes(heroes["Mage"]).Should().Be((6, 9, 14, 20));
-        Attributes(heroes["Shaman"]).Should().Be((8, 13, 12, 17));
-        Attributes(heroes["Other"]).Should().Be((0, 0, 0, 0));
-        Attributes(heroes["Custom"]).Should().Be((0, 0, 3, 0));
-
-        Hero Hero(string code, string name, int agility = 0) =>
-            new()
+        // Read only the columns of that time: the entity also maps the ones added since.
+        var heroes = await context
+            .Heroes.Select(h => new
             {
-                PlayerId = player.Id,
-                ClassCode = code,
-                Name = name,
-                Level = 7,
-                DungeonLevel = 3,
-                Agility = agility,
-            };
-    }
+                h.Name,
+                h.Level,
+                h.DungeonLevel,
+                Attributes = new[] { h.Strength, h.Endurance, h.Agility, h.Intelligence },
+            })
+            .ToDictionaryAsync(h => h.Name, cancellationToken);
+        heroes.Values.Should().OnlyContain(h => h.Level == 7 && h.DungeonLevel == 3);
+        heroes["Warrior"].Attributes.Should().Equal(18, 16, 9, 7);
+        heroes["Mage"].Attributes.Should().Equal(6, 9, 14, 20);
+        heroes["Shaman"].Attributes.Should().Equal(8, 13, 12, 17);
+        heroes["Other"].Attributes.Should().Equal(0, 0, 0, 0);
+        heroes["Custom"].Attributes.Should().Equal(0, 0, 3, 0);
 
-    private static (int, int, int, int) Attributes(Hero hero) =>
-        (hero.Strength, hero.Endurance, hero.Agility, hero.Intelligence);
+        // In SQL because the entity maps columns that this older schema does not have yet.
+        Task<int> InsertHeroAsync(string code, string name, int agility = 0) =>
+            context.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO hero (id, player_id, class_code, name, level, dungeon_level,
+                    strength, endurance, agility, intelligence,
+                    skin_tone, hair_style, hair_color, is_deleted, created_at)
+                VALUES ({Guid.NewGuid()}, {player.Id}, {code}, {name}, 7, 3,
+                    0, 0, {agility}, 0, 1, 'bob1', 1, false, now())
+                """,
+                cancellationToken
+            );
+    }
 }

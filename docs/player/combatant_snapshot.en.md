@@ -57,3 +57,4 @@ healing one.
 ## Appearance
 
 `appearance` repeats the `GetHeroAppearance` reply: cosmetic codes only, never an image.
+It holds the gender (`female` or `male`), the skin tone, the hair style and the hair color.
