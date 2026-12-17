@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.12.0](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/v1.11.1...v1.12.0) (2026-12-17)
+
+
+### Added
+
+* **hero:** let the player choose the gender of a hero ([471e82e](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/471e82e827ce3be360a0e24ef3c362c2c5bdd0bc))
+* **hero:** let the player choose the gender of a hero ([acaf2fa](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/acaf2fa07751e96b54b7d8c62c6c6bf73364265f))
+* **player:** expose hero IDs and display names for leaderboard profiles ([7e810fc](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/7e810fc043a5cc9fdc33956646a65f957bc61517))
+* **player:** expose hero IDs and display names for leaderboard profiles ([c347d85](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/c347d8582757d01fe984b85fcd29d9f9f72cd009))
+* **player:** include active public handles in ranking batches ([19f4aa1](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/19f4aa1155cee1dd7757efd6af79a208a129925e))
+* **player:** include active public handles in ranking batches ([1b5578c](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/1b5578c712362fa1f352d387258091b8a6237c85))
+
 ## [1.11.1](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/v1.11.0...v1.11.1) (2026-12-17)
 
 
