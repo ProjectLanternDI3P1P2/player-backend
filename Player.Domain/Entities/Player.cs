@@ -12,8 +12,11 @@ public sealed class Player
     public Guid? SelectedHeroId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? AnonymizedAt { get; set; }
+
     public ICollection<Hero> Heroes { get; set; } = new List<Hero>();
     public ICollection<IdempotencyKey> IdempotencyKeys { get; set; } = new List<IdempotencyKey>();
     public ICollection<MatchmakingQueueEntry> QueueEntries { get; set; } =
         new List<MatchmakingQueueEntry>();
+
+    public bool IsPubliclyVisible() => AnonymizedAt is null && AccountStatus == "Active";
 }
