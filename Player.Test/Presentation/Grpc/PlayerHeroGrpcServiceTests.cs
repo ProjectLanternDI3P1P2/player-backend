@@ -24,7 +24,7 @@ public sealed class PlayerHeroGrpcServiceTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync(new HeroAppearance(4, "dap1", 7));
+            .ReturnsAsync(new HeroAppearance(4, "dap1", 7, "male"));
         var service = new PlayerHeroGrpcService(sender.Object);
 
         HeroAppearanceReply reply = await service.GetHeroAppearance(
@@ -37,6 +37,7 @@ public sealed class PlayerHeroGrpcServiceTests
         reply.HairStyle.Should().Be("dap1");
         reply.HasHairColor.Should().BeTrue();
         reply.HairColor.Should().Be(7);
+        reply.Gender.Should().Be("male");
     }
 
     [Fact]

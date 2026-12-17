@@ -209,6 +209,60 @@ public sealed class CreateHeroCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WithAGender_StoresItNormalized()
+    {
+        Guid playerId = Guid.NewGuid();
+        var repository = CreateRepository(playerId, "warrior", 60, "warrior-strike");
+        var handler = new CreateHeroCommandHandler(repository.Object, new FixedClock());
+
+        CreateHeroResult result = await handler.Handle(
+            new CreateHeroCommand(
+                playerId,
+                "Conan",
+                "warrior",
+                Guid.NewGuid(),
+                new HeroAppearance(3, "bob1", 2, "MALE")
+            ),
+            TestContext.Current.CancellationToken
+        );
+
+        result.Appearance.Gender.Should().Be("male");
+        repository.Verify(x => x.AddHero(It.Is<Hero>(hero => hero.Gender == "male")), Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_ReplayWithAnotherGender_RejectsTheKey()
+    {
+        Guid playerId = Guid.NewGuid();
+        Guid idempotencyKey = Guid.NewGuid();
+        IdempotencyKey? stored = null;
+        var repository = CreateRepository(playerId, "mage", 45, "mage-bolt");
+        repository
+            .Setup(x => x.AddIdempotencyKey(It.IsAny<IdempotencyKey>()))
+            .Callback<IdempotencyKey>(key => stored = key);
+        repository
+            .Setup(x => x.GetIdempotencyKeyAsync(idempotencyKey, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => stored);
+        var handler = new CreateHeroCommandHandler(repository.Object, new FixedClock());
+        Task<CreateHeroResult> Create(string gender) =>
+            handler.Handle(
+                new CreateHeroCommand(
+                    playerId,
+                    "Merlin",
+                    "mage",
+                    idempotencyKey,
+                    new HeroAppearance(4, "bald", null, gender)
+                ),
+                TestContext.Current.CancellationToken
+            );
+        await Create("female");
+
+        Func<Task> action = () => Create("male");
+
+        await action.Should().ThrowAsync<ConflictException>();
+    }
+
+    [Fact]
     public async Task Handle_BaldHero_StoresNoHairColor()
     {
         Guid playerId = Guid.NewGuid();
@@ -242,6 +296,7 @@ public sealed class CreateHeroCommandHandlerTests
         );
 
         result.Appearance.Should().Be(HeroAppearance.Default);
+        result.Appearance.Gender.Should().Be("female", "the heroes created before wore that look");
     }
 
     [Theory]
@@ -355,7 +410,7 @@ public sealed class CreateHeroCommandHandlerTests
     private static string Fingerprint(string name, string classCode) =>
         Convert.ToHexString(
             System.Security.Cryptography.SHA256.HashData(
-                System.Text.Encoding.UTF8.GetBytes($"{name}\n{classCode}\n1\nbob1\n1")
+                System.Text.Encoding.UTF8.GetBytes($"{name}\n{classCode}\n1\nbob1\n1\nfemale")
             )
         );
 

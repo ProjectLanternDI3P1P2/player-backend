@@ -48,6 +48,10 @@ message HeroAppearanceReply {
 
   // Hair color variant. Absent when the hero is bald.
   optional int32 hair_color = 4;
+
+  // Gender code chosen in the hero editor, "female" or "male". Empty when the server is older
+  // than this field: draw the default look.
+  string gender = 5;
 }
 
 message GetCombatantSnapshotRequest {

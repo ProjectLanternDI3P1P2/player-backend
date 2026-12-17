@@ -9,6 +9,7 @@ using Player.Application.Features.HeroUseCase.DeselectHero;
 using Player.Application.Features.HeroUseCase.GetHeroSheet;
 using Player.Application.Features.HeroUseCase.ListHeroes;
 using Player.Application.Features.HeroUseCase.SelectHero;
+using Player.Domain.Entities;
 using Player.Presentation.Authentication;
 using Player.Presentation.DTO;
 using Player.Presentation.Hubs;
@@ -64,7 +65,8 @@ public sealed class HeroesController(
                     : new HeroAppearance(
                         request.Appearance.SkinTone,
                         request.Appearance.HairStyle,
-                        request.Appearance.HairColor
+                        request.Appearance.HairColor,
+                        request.Appearance.Gender ?? HeroAppearanceCatalog.DefaultGender
                     )
             ),
             cancellationToken

@@ -130,6 +130,7 @@ public sealed class CreateHeroIntegrationTests(PlayerEndpointFixture fixture)
                     skinTone = 6,
                     hairStyle = "dap1",
                     hairColor = 9,
+                    gender = "male",
                 },
             },
             TestContext.Current.CancellationToken
@@ -173,13 +174,13 @@ public sealed class CreateHeroIntegrationTests(PlayerEndpointFixture fixture)
         AppearanceHolder? createdHero = await created.Content.ReadFromJsonAsync<AppearanceHolder>(
             TestContext.Current.CancellationToken
         );
-        createdHero!.Appearance.Should().Be(new AppearanceResponse(6, "dap1", 9));
+        createdHero!.Appearance.Should().Be(new AppearanceResponse(6, "dap1", 9, "male"));
 
         AppearanceHolder? sheet = await fixture.HttpClient.GetFromJsonAsync<AppearanceHolder>(
             $"/api/player/v1/{playerId}/heroes/{createdHero.Id}",
             TestContext.Current.CancellationToken
         );
-        sheet!.Appearance.Should().Be(new AppearanceResponse(6, "dap1", 9));
+        sheet!.Appearance.Should().Be(new AppearanceResponse(6, "dap1", 9, "male"));
 
         IReadOnlyList<AppearanceHolder>? heroes = await fixture.HttpClient.GetFromJsonAsync<
             IReadOnlyList<AppearanceHolder>
@@ -188,8 +189,9 @@ public sealed class CreateHeroIntegrationTests(PlayerEndpointFixture fixture)
             .Select(hero => hero.Appearance)
             .Should()
             .BeEquivalentTo([
-                new AppearanceResponse(6, "dap1", 9),
-                new AppearanceResponse(2, "bald", null),
+                new AppearanceResponse(6, "dap1", 9, "male"),
+                // A client that does not send the gender yet gets the default one.
+                new AppearanceResponse(2, "bald", null, "female"),
             ]);
     }
 
@@ -241,5 +243,10 @@ public sealed class CreateHeroIntegrationTests(PlayerEndpointFixture fixture)
 
     private sealed record AppearanceHolder(Guid Id, AppearanceResponse Appearance);
 
-    private sealed record AppearanceResponse(int SkinTone, string HairStyle, int? HairColor);
+    private sealed record AppearanceResponse(
+        int SkinTone,
+        string HairStyle,
+        int? HairColor,
+        string Gender
+    );
 }
