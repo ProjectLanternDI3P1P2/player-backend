@@ -32,13 +32,17 @@ public sealed class ListHeroClassesIntegrationTests(PlayerEndpointFixture fixtur
                         "test-mage",
                         "Mage",
                         "Master of the arcane. Ranged area damage, but fragile.",
-                        45
+                        45,
+                        null,
+                        null
                     ),
                     new HeroClassResponse(
                         "test-warrior",
                         "Warrior",
                         "Front-line fighter. Takes the hits and protects the team.",
-                        60
+                        60,
+                        null,
+                        null
                     ),
                 ],
                 options => options.WithStrictOrdering()
@@ -70,6 +74,8 @@ public sealed class ListHeroClassesIntegrationTests(PlayerEndpointFixture fixtur
         string Code,
         string Label,
         string Description,
-        int BaseHealth
+        int BaseHealth,
+        int? StartingHealth,
+        int? StartingMana
     );
 }

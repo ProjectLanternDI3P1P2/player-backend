@@ -12,6 +12,9 @@ public static class CombatantStatsCalculator
     public const int HealthPerEndurance = 6;
     public const int ManaPerIntelligence = 3;
 
+    /// <summary>Share of its level-1 value a stat gains per level above 1 (defense excluded).</summary>
+    public const decimal GrowthPerLevel = 0.10m;
+
     /// <summary>Classes whose attack scales with Intelligence instead of Strength.</summary>
     private static readonly HashSet<string> IntelligenceClasses = new(
         StringComparer.OrdinalIgnoreCase
@@ -31,15 +34,20 @@ public static class CombatantStatsCalculator
         int attack = IntelligenceClasses.Contains(hero.ClassCode)
             ? hero.Intelligence
             : hero.Strength;
+        // A level below 1 never happens for a real hero; it is treated as level 1.
+        decimal growth = 1 + (GrowthPerLevel * Math.Max(0, hero.Level - 1));
 
         return new CombatantStats(
-            maxHp,
-            maxMana,
-            Math.Max(0, attack),
+            Grow(maxHp, growth),
+            Grow(maxMana, growth),
+            Grow(Math.Max(0, attack), growth),
             Defense: 0, // heroes have no defense attribute; field kept for the Combat contract
-            Math.Max(0, hero.Agility)
+            Grow(Math.Max(0, hero.Agility), growth)
         );
     }
+
+    private static int Grow(int levelOneValue, decimal growth) =>
+        (int)Math.Round(levelOneValue * growth, MidpointRounding.AwayFromZero);
 }
 
 public sealed record CombatantStats(int MaxHp, int MaxMana, int Attack, int Defense, int Speed);
