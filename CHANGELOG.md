@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.11.1](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/v1.11.0...v1.11.1) (2026-12-17)
+
+
+### Fixed
+
+* **player:** initialize hero attributes by class and backfill zeroed heroes ([87026b2](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/87026b2526860639e5ee2f8ded1fb91aab79b64d))
+* **player:** initialize hero attributes by class and backfill zeroed heroes ([9f6d113](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/9f6d113c7863d6cda620eb4c9b73511abf8c54df))
+
 ## [1.11.0](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/v1.10.0...v1.11.0) (2026-12-16)
 
 
