@@ -4,5 +4,6 @@ public sealed record HeroRankingProfile(
     Guid HeroId,
     string Name,
     string ClassCode,
-    string? PlayerName
+    string? PlayerName,
+    string? PublicHandle
 );
