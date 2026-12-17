@@ -17,8 +17,11 @@ public sealed class PublicProfileIntegrationTests(PlayerEndpointFixture fixture)
     public async Task GetByHandle_AnonymousVisitor_ReturnsPublicProfileWithFreshnessPolicy()
     {
         Guid playerId = Guid.NewGuid();
+        Guid heroId = Guid.NewGuid();
         string publicHandle = PlayerPublicHandle.Create("Public Visitor", playerId);
-        await fixture.SeedAsync(context => SeedAsync(context, playerId, "Public Visitor", null));
+        await fixture.SeedAsync(context =>
+            SeedAsync(context, playerId, "Public Visitor", null, heroId)
+        );
 
         HttpResponseMessage response = await AnonymousClient()
             .GetAsync(
@@ -49,7 +52,7 @@ public sealed class PublicProfileIntegrationTests(PlayerEndpointFixture fixture)
                     publicHandle,
                     "Public Visitor",
                     1,
-                    [new PublicHeroBody("Aldric", ClassCode(playerId), "Warrior", 5)],
+                    [new PublicHeroBody(heroId, "Aldric", ClassCode(playerId), "Warrior", 5)],
                     new CountersBody(1, 5, 2)
                 ),
                 options => options.WithStrictOrdering()
@@ -123,7 +126,8 @@ public sealed class PublicProfileIntegrationTests(PlayerEndpointFixture fixture)
         PlayerDbContext context,
         Guid playerId,
         string displayName,
-        DateTimeOffset? anonymizedAt
+        DateTimeOffset? anonymizedAt,
+        Guid? heroId = null
     )
     {
         DateTimeOffset now = new(2026, 11, 20, 12, 0, 0, TimeSpan.Zero);
@@ -135,7 +139,7 @@ public sealed class PublicProfileIntegrationTests(PlayerEndpointFixture fixture)
         };
         var aldric = new Hero
         {
-            Id = Guid.NewGuid(),
+            Id = heroId ?? Guid.NewGuid(),
             PlayerId = playerId,
             ClassCode = heroClass.Code,
             Name = "Aldric",
@@ -216,6 +220,7 @@ public sealed class PublicProfileIntegrationTests(PlayerEndpointFixture fixture)
     );
 
     private sealed record PublicHeroBody(
+        Guid HeroId,
         string Name,
         string ClassCode,
         string ClassName,

@@ -47,9 +47,27 @@ public sealed class GetPublicProfileQueryHandlerTests
                     "MaelisRune",
                     2,
                     [
-                        new PublicProfileHero("Aldric", "warrior", "Warrior", 7),
-                        new PublicProfileHero("Brom", "shaman", "Shaman", 3),
-                        new PublicProfileHero("Cara", "mage", "Mage", 3),
+                        new PublicProfileHero(
+                            player.Heroes.Single(hero => hero.Name == "Aldric").Id,
+                            "Aldric",
+                            "warrior",
+                            "Warrior",
+                            7
+                        ),
+                        new PublicProfileHero(
+                            player.Heroes.Single(hero => hero.Name == "Brom").Id,
+                            "Brom",
+                            "shaman",
+                            "Shaman",
+                            3
+                        ),
+                        new PublicProfileHero(
+                            player.Heroes.Single(hero => hero.Name == "Cara").Id,
+                            "Cara",
+                            "mage",
+                            "Mage",
+                            3
+                        ),
                     ],
                     new PublicProfileCounters(3, 7, 4)
                 ),

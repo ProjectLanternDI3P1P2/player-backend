@@ -36,6 +36,7 @@ public sealed class GetPublicProfileQueryHandler(IPlayerRepository repository)
             player.NewGamePlusLevel,
             heroes
                 .Select(hero => new PublicProfileHero(
+                    hero.Id,
                     hero.Name,
                     hero.ClassCode,
                     hero.HeroClass.Label,

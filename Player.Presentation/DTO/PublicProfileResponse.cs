@@ -20,6 +20,7 @@ public sealed record PublicProfileResponse(
             profile.NewGamePlusLevel,
             profile
                 .Heroes.Select(hero => new PublicProfileHeroResponse(
+                    hero.HeroId,
                     hero.Name,
                     hero.ClassCode,
                     hero.ClassName,
@@ -35,6 +36,7 @@ public sealed record PublicProfileResponse(
 }
 
 public sealed record PublicProfileHeroResponse(
+    Guid HeroId,
     string Name,
     string ClassCode,
     string ClassName,
