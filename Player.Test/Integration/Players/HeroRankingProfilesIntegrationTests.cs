@@ -14,7 +14,13 @@ public sealed class HeroRankingProfilesIntegrationTests
         await using var fixture = new PlayerEndpointFixture();
         await fixture.InitializeAsync();
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-        var player = new PlayerEntity { Id = Guid.NewGuid(), DisplayName = "Ranking player" };
+        var player = new PlayerEntity
+        {
+            Id = Guid.NewGuid(),
+            DisplayName = "Ranking player",
+            AccountStatus = "Active",
+        };
+        player.PublicHandle = PlayerPublicHandle.Create(player.DisplayName, player.Id);
         var heroClass = new HeroClass { Code = "warrior", Label = "Warrior" };
         var active = new Hero
         {
@@ -49,7 +55,34 @@ public sealed class HeroRankingProfilesIntegrationTests
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         HeroRankingProfile[]? profiles =
             await response.Content.ReadFromJsonAsync<HeroRankingProfile[]>(cancellationToken);
-        profiles.Should().Equal(new HeroRankingProfile(active.Id, "Aldric", "warrior"));
+        profiles
+            .Should()
+            .Equal(
+                new HeroRankingProfile(
+                    active.Id,
+                    "Aldric",
+                    "warrior",
+                    "Ranking player",
+                    player.PublicHandle
+                )
+            );
+
+        await fixture.SeedAsync(async database =>
+        {
+            var owner = await database.Players.FindAsync([player.Id], cancellationToken);
+            owner!.AnonymizedAt = DateTimeOffset.UtcNow;
+        });
+        using var hidden = await client.PostAsJsonAsync(
+            "/internal/hero-ranking-profiles",
+            new[] { active.Id },
+            cancellationToken
+        );
+        var hiddenProfiles = await hidden.Content.ReadFromJsonAsync<HeroRankingProfile[]>(
+            cancellationToken
+        );
+        hiddenProfiles
+            .Should()
+            .Equal(new HeroRankingProfile(active.Id, "Aldric", "warrior", null, null));
 
         using HttpResponseMessage invalid = await client.PostAsJsonAsync(
             "/internal/hero-ranking-profiles",

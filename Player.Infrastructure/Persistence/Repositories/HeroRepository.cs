@@ -37,7 +37,18 @@ public sealed class HeroRepository(PlayerDbContext dbContext) : IHeroRepository
         await dbContext
             .Heroes.AsNoTracking()
             .Where(hero => !hero.IsDeleted && heroIds.Contains(hero.Id))
-            .Select(hero => new HeroRankingProfile(hero.Id, hero.Name, hero.ClassCode))
+            .Select(hero => new
+            {
+                Hero = hero,
+                Visible = hero.Player.AnonymizedAt == null && hero.Player.AccountStatus == "Active",
+            })
+            .Select(row => new HeroRankingProfile(
+                row.Hero.Id,
+                row.Hero.Name,
+                row.Hero.ClassCode,
+                row.Visible ? row.Hero.Player.DisplayName : null,
+                row.Visible ? row.Hero.Player.PublicHandle : null
+            ))
             .ToListAsync(cancellationToken);
 
     public Task<Guid?> GetSelectedHeroIdAsync(Guid playerId, CancellationToken cancellationToken) =>
