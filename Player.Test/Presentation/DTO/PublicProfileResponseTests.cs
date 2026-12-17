@@ -7,6 +7,7 @@ namespace Player.Test.Presentation.DTO;
 
 public sealed class PublicProfileResponseTests
 {
+    private static readonly Guid HeroId = Guid.NewGuid();
     private static readonly Guid PlayerId = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
     [Fact]
@@ -17,7 +18,7 @@ public sealed class PublicProfileResponseTests
             "maelisrune-00000000",
             "MaelisRune",
             2,
-            [new PublicProfileHero("Corvin", "mage", "Mage", 11)],
+            [new PublicProfileHero(HeroId, "Corvin", "mage", "Mage", 11)],
             new PublicProfileCounters(1, 11, 3)
         );
 
@@ -31,7 +32,7 @@ public sealed class PublicProfileResponseTests
                     "maelisrune-00000000",
                     "MaelisRune",
                     2,
-                    [new PublicProfileHeroResponse("Corvin", "mage", "Mage", 11)],
+                    [new PublicProfileHeroResponse(HeroId, "Corvin", "mage", "Mage", 11)],
                     new PublicProfileCountersResponse(1, 11, 3)
                 )
             );
@@ -45,7 +46,7 @@ public sealed class PublicProfileResponseTests
             "maelisrune-00000000",
             "MaelisRune",
             2,
-            [new PublicProfileHeroResponse("Corvin", "mage", "Mage", 11)],
+            [new PublicProfileHeroResponse(HeroId, "Corvin", "mage", "Mage", 11)],
             new PublicProfileCountersResponse(1, 11, 0)
         );
 
@@ -72,7 +73,7 @@ public sealed class PublicProfileResponseTests
             .EnumerateObject()
             .Select(property => property.Name)
             .Should()
-            .BeEquivalentTo(["name", "classCode", "className", "level"]);
+            .BeEquivalentTo(["heroId", "name", "classCode", "className", "level"]);
         document
             .RootElement.GetProperty("counters")
             .EnumerateObject()

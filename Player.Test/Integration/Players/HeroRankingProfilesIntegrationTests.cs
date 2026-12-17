@@ -14,7 +14,12 @@ public sealed class HeroRankingProfilesIntegrationTests
         await using var fixture = new PlayerEndpointFixture();
         await fixture.InitializeAsync();
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-        var player = new PlayerEntity { Id = Guid.NewGuid(), DisplayName = "Ranking player" };
+        var player = new PlayerEntity
+        {
+            Id = Guid.NewGuid(),
+            DisplayName = "Ranking player",
+            AccountStatus = "Active",
+        };
         var heroClass = new HeroClass { Code = "warrior", Label = "Warrior" };
         var active = new Hero
         {
@@ -49,7 +54,9 @@ public sealed class HeroRankingProfilesIntegrationTests
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         HeroRankingProfile[]? profiles =
             await response.Content.ReadFromJsonAsync<HeroRankingProfile[]>(cancellationToken);
-        profiles.Should().Equal(new HeroRankingProfile(active.Id, "Aldric", "warrior"));
+        profiles
+            .Should()
+            .Equal(new HeroRankingProfile(active.Id, "Aldric", "warrior", "Ranking player"));
 
         using HttpResponseMessage invalid = await client.PostAsJsonAsync(
             "/internal/hero-ranking-profiles",
