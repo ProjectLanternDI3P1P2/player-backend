@@ -26,12 +26,19 @@ public sealed class CurrentPlayerResolver(PlayerDbContext dbContext, IClock cloc
             throw new UnauthorizedException("The authenticated user identity is missing.");
         }
 
-        PlayerEntity? player = await dbContext.Players.SingleOrDefaultAsync(
-            candidate => candidate.ExternalUserId == externalUserId,
-            cancellationToken
-        );
+        string deletedSubject = DeletedAccount.SubjectMarker(externalUserId);
+        PlayerEntity? player = await dbContext
+            .Players.AsNoTracking()
+            .SingleOrDefaultAsync(
+                candidate =>
+                    candidate.ExternalUserId == externalUserId
+                    || candidate.ExternalUserId == deletedSubject,
+                cancellationToken
+            );
         if (player is not null)
         {
+            if (player.AnonymizedAt is not null)
+                throw new UnauthorizedException("This player account was deleted.");
             return player.Id;
         }
 
