@@ -137,6 +137,29 @@ PostgreSQL is configured through the `ConnectionStrings` section.
 `PasswordFile` is optional. It injects the password from a Docker or Kubernetes
 secret instead of storing it in the configuration file.
 
+## Ports
+
+| Port | Protocol | Serves | Exposure |
+| --- | --- | --- | --- |
+| 8080 | HTTP/1.1 | REST API, SignalR hub, health checks | Through the gateway |
+| 8081 | HTTP/2 | Internal gRPC | Internal-only Service, never the ingress |
+| 8082 | HTTP/1.1 | Prometheus `/metrics` (management) | Internal-only Service, never the ingress |
+
+Locally, `compose.yaml` binds 8081 and 8082 to loopback only.
+
+## Operations: stuck sessions
+
+Operator endpoints, restricted to the Keycloak realm role `player-ops`
+([ADR-0038](./docs/adr/0038-gate-operator-endpoints-with-a-dedicated-role-and-serve-metrics-on-a-management-port.md)):
+
+- `GET /api/player/v1/ops/stuck-sessions`: sessions `Pending` or `Active` without
+  activity for `StuckSessions:InactivityThresholdMinutes` (240 by default).
+- `POST /api/player/v1/ops/sessions/{sessionId}/repair` with `{ "reason": "..." }`:
+  closes the session as `Failed`, releases its heroes and records who and why.
+
+Metrics: `player_sessions_stuck` and `player_sessions_repaired_total` on port 8082.
+Procedure and alert rule: [stuck sessions runbook](./docs/runbooks/stuck-sessions.md).
+
 ## Database migrations
 
 `Player.Infrastructure` owns both the migrations and the design-time

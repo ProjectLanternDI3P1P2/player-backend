@@ -31,6 +31,17 @@ public sealed class ExceptionHandlingMiddlewareTests
         body.TryGetProperty("activeSessionId", out _).Should().BeFalse();
     }
 
+    [Fact]
+    public async Task InvokeAsync_WhenForbidden_Returns403ProblemDetails()
+    {
+        (int status, JsonElement body) = await InvokeAsync(
+            new ForbiddenException("The 'player-ops' role is required.")
+        );
+
+        status.Should().Be(StatusCodes.Status403Forbidden);
+        body.GetProperty("title").GetString().Should().Be("Forbidden");
+    }
+
     private static async Task<(int Status, JsonElement Body)> InvokeAsync(Exception exception)
     {
         var middleware = new ExceptionHandlingMiddleware(

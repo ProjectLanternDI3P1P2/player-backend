@@ -22,6 +22,15 @@ public interface IGameSessionRepository
         CancellationToken cancellationToken
     );
     Task<Guid?> FindOpenSessionIdForHeroAsync(Guid heroId, CancellationToken cancellationToken);
+    Task<int> CountStuckSessionsAsync(
+        DateTimeOffset inactiveSince,
+        CancellationToken cancellationToken
+    );
+    Task<IReadOnlyList<GameSession>> ListStuckSessionsAsync(
+        DateTimeOffset inactiveSince,
+        int limit,
+        CancellationToken cancellationToken
+    );
     void Add(GameSession session);
     void RemoveMember(GameSessionMember member);
     void AddMember(GameSessionMember member);

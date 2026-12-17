@@ -6,6 +6,8 @@ namespace Player.Presentation.Extensions;
 
 public static class ApplicationExtension
 {
+    public const int ManagementPort = 8082;
+
     public static WebApplication ConfigureStart(this WebApplication app)
     {
         app.UseMiddleware<ExceptionHandlingMiddleware>();
@@ -21,6 +23,8 @@ public static class ApplicationExtension
         app.MapGrpcServices();
         app.MapHealthChecks("/health/live");
         app.MapHealthChecks("/health/ready");
+        // Prometheus scrapes the management port only, never 8080 (public) or 8081 (gRPC).
+        app.MapPrometheusScrapingEndpoint().RequireHost($"*:{ManagementPort}");
 
         if (app.Environment.IsDevelopment())
         {

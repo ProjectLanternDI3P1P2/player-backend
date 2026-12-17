@@ -92,6 +92,13 @@ au niveau calculé par Player.
 - `ConnectionStrings__DefaultConnection` : uniquement la base de ce service.
 - `Kestrel__Endpoints__Http__Url=http://+:8080`, `Protocols=Http1`.
 - `Kestrel__Endpoints__Grpc__Url=http://+:8081`, `Protocols=Http2`.
+- `Kestrel__Endpoints__Metrics__Url=http://+:8082`, `Protocols=Http1` : port de
+  management. `/metrics` (Prometheus) n'est servi que sur ce port, via
+  `RequireHost("*:8082")` (filtre sur l'en-tête Host, ADR 0038). Cible de scrape :
+  `player:8082/metrics`, jamais via l'ingress.
+- `StuckSessions__InactivityThresholdMinutes` (240, soit 4 h) et
+  `StuckSessions__MetricRefreshSeconds` (60) : sessions bloquées (US-PLAYER-18),
+  valeurs > 0 validées au démarrage. Voir le [runbook](runbooks/stuck-sessions.md).
 - `Cors__AllowedOrigins__0` et `__1` : origines des deux fronts locaux.
 - `Serilog__MinimumLevel__Default` : niveau de logs.
 - `OTEL_SERVICE_NAME=player`.
@@ -99,15 +106,18 @@ au niveau calculé par Player.
   `OTEL_RESOURCE_ATTRIBUTES`, `OTEL_SDK_DISABLED`, `OTEL_EXPORTER_OTLP_ENDPOINT`,
   `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_TRACES_EXPORTER`, `OTEL_METRICS_EXPORTER`,
   `OTEL_LOGS_EXPORTER`, `OTEL_TRACES_SAMPLER`.
-  SDK désactivé par défaut ; aucun collecteur installé. Pour l'activer, fournir
-  un endpoint joignable depuis le réseau interne et intégrer le SDK dans le service.
+  Le SDK est intégré pour les **métriques** uniquement : meter `Player`, exporteur
+  Prometheus, sans OTLP. Les traces ne sont pas instrumentées. Aucun collecteur
+  n'est installé. Le Compose de `frontend-game` fixe `OTEL_SDK_DISABLED=true` :
+  vérifier si `/metrics` reste alimenté dans cette stack, sinon y passer la
+  variable à `false` pour le service `player`.
 
 Keycloak est validé à la gateway (ADR-GLOB-004), pas dans ce service :
 aucune variable de validation JWT ou de client secret n'est injectée ici.
 
 ## Image et contrats privés
 
-Le Dockerfile expose 8080 et 8081 en interne ; Compose ne les publie pas sur l'hôte.
+Le Dockerfile expose 8080, 8081 et 8082 en interne ; le Compose de `frontend-game` ne les publie pas sur l'hôte (le `compose.yaml` local les lie à 127.0.0.1).
 `NuGet.config` réserve les packages de contrats à GitHub Packages.
 Les identifiants passent par le secret BuildKit `github_packages_credentials`,
 injecté dans `NuGetPackageSourceCredentials_github`, au format
