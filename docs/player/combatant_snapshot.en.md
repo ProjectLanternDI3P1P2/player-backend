@@ -13,6 +13,20 @@ snapshot is the hero's immutable initial state for that fight.
 - Player does not track hit points during a run: `current_hp = max_hp` and
   `current_mana = max_mana`. Dungeon carries the run's values and sends them to Combat.
 
+## Starting attributes
+
+Player assigns these attributes when creating a hero. The `InitializeHeroAttributes`
+migration also applies them to existing heroes of these classes when all four
+attributes are zero. It preserves any partially populated profile and the hero's level.
+
+| Class | Strength | Endurance | Agility | Intelligence | Attack | Max HP | Max mana |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Warrior | 18 | 16 | 9 | 7 | 18 | 156 | 21 |
+| Shaman | 8 | 13 | 12 | 17 | 17 | 128 | 51 |
+| Mage | 6 | 9 | 14 | 20 | 20 | 99 | 60 |
+
+Combat values use the default class health and mana, before equipment bonuses.
+
 ## Formulas
 
 Isolated in `Player.Domain.Services.CombatantStatsCalculator`; the balance is expected to change.

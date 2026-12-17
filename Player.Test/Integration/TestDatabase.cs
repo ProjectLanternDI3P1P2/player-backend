@@ -20,7 +20,10 @@ public sealed class TestDatabase : IAsyncDisposable
 
     public string ConnectionString { get; }
 
-    public static async Task<TestDatabase> CreateAsync(string databaseName)
+    public static async Task<TestDatabase> CreateAsync(
+        string databaseName,
+        string? targetMigration = null
+    )
     {
         string admin = Environment.GetEnvironmentVariable(EnvironmentVariable)
             ?? "Host=localhost;Port=5433;Database=player;Username=player";
@@ -47,7 +50,7 @@ public sealed class TestDatabase : IAsyncDisposable
             .UseNpgsql(connectionString)
             .Options;
         await using (var context = new PlayerDbContext(options))
-            await context.Database.MigrateAsync();
+            await context.Database.MigrateAsync(targetMigration);
         await using var testConnection = new NpgsqlConnection(connectionString);
         await testConnection.OpenAsync();
         return new TestDatabase(
