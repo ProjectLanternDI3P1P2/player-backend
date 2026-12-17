@@ -1,5 +1,13 @@
 # Changelog
 
+## [9.0.0](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/contracts-v8.0.0...contracts-v9.0.0) (2026-12-17)
+
+
+### Added
+
+* **hero:** let the player choose the gender of a hero ([471e82e](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/471e82e827ce3be360a0e24ef3c362c2c5bdd0bc))
+* **hero:** let the player choose the gender of a hero ([acaf2fa](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/acaf2fa07751e96b54b7d8c62c6c6bf73364265f))
+
 ## [8.0.0](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/contracts-v7.0.0...contracts-v8.0.0) (2026-12-16)
 
 
