@@ -27,6 +27,10 @@ public sealed class CreateHeroCommandValidator : AbstractValidator<CreateHeroCom
             x => x.Appearance is not null,
             () =>
             {
+                RuleFor(x => x.Appearance!.Gender)
+                    .Must(HeroAppearanceCatalog.IsGenderSupported)
+                    .OverridePropertyName("appearance.gender")
+                    .WithMessage("Gender must be female or male.");
                 RuleFor(x => x.Appearance!.SkinTone)
                     .Must(HeroAppearanceCatalog.IsSkinToneSupported)
                     .OverridePropertyName("appearance.skinTone")

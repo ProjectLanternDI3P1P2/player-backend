@@ -91,6 +91,7 @@ public sealed class PlayerHeroGrpcService(ISender sender) : PlayerHeroService.Pl
             HeroId = heroId.ToString(),
             SkinTone = appearance.SkinTone,
             HairStyle = appearance.HairStyle,
+            Gender = appearance.Gender,
         };
         if (appearance.HairColor is int hairColor)
             reply.HairColor = hairColor;

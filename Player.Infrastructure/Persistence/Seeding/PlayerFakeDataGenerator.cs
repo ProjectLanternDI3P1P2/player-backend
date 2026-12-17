@@ -150,6 +150,7 @@ public static class PlayerFakeDataGenerator
                 Endurance = 16,
                 Agility = 9,
                 Intelligence = 7,
+                Gender = HeroAppearanceCatalog.MaleGender,
                 SkinTone = 3,
                 HairStyle = HeroAppearanceCatalog.DapperHairStyle,
                 HairColor = 5,

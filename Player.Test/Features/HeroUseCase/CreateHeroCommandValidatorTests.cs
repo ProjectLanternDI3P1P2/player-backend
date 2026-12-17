@@ -118,6 +118,34 @@ public sealed class CreateHeroCommandValidatorTests
     }
 
     [Theory]
+    [InlineData("female")]
+    [InlineData("male")]
+    [InlineData("MALE")]
+    public void Validate_SupportedGender_HasNoErrors(string gender)
+    {
+        var validator = new CreateHeroCommandValidator();
+
+        var result = validator.Validate(WithAppearance(new HeroAppearance(1, "bob1", 1, gender)));
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("other")]
+    public void Validate_UnsupportedGender_ReportsTheField(string gender)
+    {
+        var validator = new CreateHeroCommandValidator();
+
+        var result = validator.Validate(WithAppearance(new HeroAppearance(1, "bob1", 1, gender)));
+
+        result.Errors.Should().ContainSingle().Which.PropertyName.Should().Be("appearance.gender");
+    }
+
+    private static CreateHeroCommand WithAppearance(HeroAppearance appearance) =>
+        new(Guid.NewGuid(), "Aster", "mage", Guid.NewGuid(), appearance);
+
+    [Theory]
     [InlineData(0, "bob1", 1, "appearance.skinTone")]
     [InlineData(11, "bob1", 1, "appearance.skinTone")]
     [InlineData(1, "mohawk", 1, "appearance.hairStyle")]

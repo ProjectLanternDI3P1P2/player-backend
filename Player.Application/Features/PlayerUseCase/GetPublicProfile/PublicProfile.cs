@@ -10,7 +10,13 @@ public sealed record PublicProfile(
     PublicProfileCounters Counters
 );
 
-public sealed record PublicProfileHero(string Name, string ClassCode, string ClassName, int Level);
+public sealed record PublicProfileHero(
+    Guid HeroId,
+    string Name,
+    string ClassCode,
+    string ClassName,
+    int Level
+);
 
 public sealed record PublicProfileCounters(
     int HeroCount,

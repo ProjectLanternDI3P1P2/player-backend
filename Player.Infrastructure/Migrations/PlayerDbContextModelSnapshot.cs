@@ -229,6 +229,12 @@ namespace Player.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("endurance");
 
+                    b.Property<string>("Gender")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("gender");
+
                     b.Property<int?>("HairColor")
                         .HasColumnType("integer")
                         .HasColumnName("hair_color");

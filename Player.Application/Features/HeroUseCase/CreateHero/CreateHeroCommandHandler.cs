@@ -103,6 +103,7 @@ public sealed class CreateHeroCommandHandler(IHeroRepository repository, IClock 
             Endurance = attributes.Endurance,
             Agility = attributes.Agility,
             Intelligence = attributes.Intelligence,
+            Gender = appearance.Gender,
             SkinTone = appearance.SkinTone,
             HairStyle = appearance.HairStyle,
             HairColor = appearance.HairColor,
@@ -211,7 +212,7 @@ public sealed class CreateHeroCommandHandler(IHeroRepository repository, IClock 
         if (!appearance.IsSupported)
         {
             throw new BadRequestException(
-                "Hero appearance must use a supported skin tone, hair style, and hair color."
+                "Hero appearance must use a supported gender, skin tone, hair style, and hair color."
             );
         }
 
@@ -227,7 +228,7 @@ public sealed class CreateHeroCommandHandler(IHeroRepository repository, IClock 
         Convert.ToHexString(
             SHA256.HashData(
                 Encoding.UTF8.GetBytes(
-                    $"{name}\n{classCode}\n{appearance.SkinTone}\n{appearance.HairStyle}\n{appearance.HairColor}"
+                    $"{name}\n{classCode}\n{appearance.SkinTone}\n{appearance.HairStyle}\n{appearance.HairColor}\n{appearance.Gender}"
                 )
             )
         );

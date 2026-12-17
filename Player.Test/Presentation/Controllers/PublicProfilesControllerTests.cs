@@ -11,13 +11,14 @@ namespace Player.Test.Presentation.Controllers;
 
 public sealed class PublicProfilesControllerTests
 {
+    private static readonly Guid HeroId = Guid.NewGuid();
     private static readonly Guid PlayerId = Guid.Parse("00000000-0000-0000-0000-000000000001");
     private static readonly PublicProfile Profile = new(
         PlayerId,
         "maelisrune-00000000",
         "MaelisRune",
         2,
-        [new PublicProfileHero("Corvin", "mage", "Mage", 11)],
+        [new PublicProfileHero(HeroId, "Corvin", "mage", "Mage", 11)],
         new PublicProfileCounters(1, 11, 3)
     );
 
@@ -42,7 +43,7 @@ public sealed class PublicProfilesControllerTests
                     "maelisrune-00000000",
                     "MaelisRune",
                     2,
-                    [new PublicProfileHeroResponse("Corvin", "mage", "Mage", 11)],
+                    [new PublicProfileHeroResponse(HeroId, "Corvin", "mage", "Mage", 11)],
                     new PublicProfileCountersResponse(1, 11, 3)
                 )
             );
