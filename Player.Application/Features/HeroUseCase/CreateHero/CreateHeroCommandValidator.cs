@@ -64,5 +64,5 @@ public sealed class CreateHeroCommandValidator : AbstractValidator<CreateHeroCom
     }
 
     private static bool IsSupportedClassCode(string classCode) =>
-        classCode.Trim().ToLowerInvariant() is "warrior" or "shaman" or "mage";
+        HeroStartingAttributes.ForClass(classCode.Trim().ToLowerInvariant()) is not null;
 }

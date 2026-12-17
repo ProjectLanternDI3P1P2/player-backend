@@ -76,7 +76,8 @@ public sealed class CreateHeroCommandHandler(IHeroRepository repository, IClock 
         }
 
         HeroClass? heroClass = await repository.GetHeroClassAsync(classCode, cancellationToken);
-        if (heroClass is null || classCode is not ("warrior" or "shaman" or "mage"))
+        HeroStartingAttributes? attributes = HeroStartingAttributes.ForClass(classCode);
+        if (heroClass is null || attributes is null)
         {
             throw new BadRequestException("Hero class must be Warrior, Shaman, or Mage.");
         }
@@ -98,6 +99,10 @@ public sealed class CreateHeroCommandHandler(IHeroRepository repository, IClock 
             ClassCode = classCode,
             HeroClass = heroClass,
             Level = 1,
+            Strength = attributes.Strength,
+            Endurance = attributes.Endurance,
+            Agility = attributes.Agility,
+            Intelligence = attributes.Intelligence,
             SkinTone = appearance.SkinTone,
             HairStyle = appearance.HairStyle,
             HairColor = appearance.HairColor,
@@ -169,7 +174,7 @@ public sealed class CreateHeroCommandHandler(IHeroRepository repository, IClock 
             hero.Name,
             hero.ClassCode,
             hero.Level,
-            hero.HeroClass.BaseHealth + (hero.Endurance * 6),
+            CombatantStatsCalculator.Calculate(hero, hero.HeroClass).MaxHp,
             hero.CreatedAt,
             hero.HeroSkills.Where(x => x.IsActive).Select(x => x.SkillCode).ToList(),
             alreadyExists,
