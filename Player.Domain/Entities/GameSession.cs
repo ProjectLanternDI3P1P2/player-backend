@@ -5,7 +5,21 @@ namespace Player.Domain.Entities;
 public sealed class GameSession
 {
     public Guid Id { get; set; }
+
+    /// <summary>Most heroes a party can hold (ADR-GLOB-012).</summary>
+    public const int MaxMembers = 4;
+
+    /// <summary>Player who opened the lobby. Never changes: history, not authority.</summary>
     public Guid CreatorPlayerId { get; set; }
+
+    /// <summary>
+    /// Player who starts, kicks and abandons (ADR-GLOB-012). Starts as the creator, then follows
+    /// a hand-over or the departure of the owner.
+    /// </summary>
+    public Guid OwnerPlayerId { get; set; }
+
+    /// <summary>Code a friend types to join the lobby; null for sessions created before parties.</summary>
+    public string? InviteCode { get; set; }
     public Guid? MatchmakingGroupId { get; set; }
     public GameSessionStatus Status { get; set; }
     public string Mode { get; set; } = string.Empty;

@@ -12,6 +12,10 @@ public interface IGameSessionRepository
     );
     Task<GameSession?> GetByIdAsync(Guid sessionId, CancellationToken cancellationToken);
     Task<GameSession?> GetByIdForUpdateAsync(Guid sessionId, CancellationToken cancellationToken);
+    Task<GameSession?> GetByInviteCodeForUpdateAsync(
+        string inviteCode,
+        CancellationToken cancellationToken
+    );
     Task<Hero?> GetActiveHeroForUpdateAsync(
         Guid heroId,
         Guid playerId,
@@ -22,6 +26,9 @@ public interface IGameSessionRepository
         CancellationToken cancellationToken
     );
     Task<Guid?> FindOpenSessionIdForHeroAsync(Guid heroId, CancellationToken cancellationToken);
+
+    /// <summary>The hero is in the matchmaking queue: it cannot enter a lobby meanwhile.</summary>
+    Task<bool> IsHeroSearchingAsync(Guid heroId, CancellationToken cancellationToken);
     void Add(GameSession session);
     void RemoveMember(GameSessionMember member);
     void AddMember(GameSessionMember member);
