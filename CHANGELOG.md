@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.0](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/v1.13.0...v1.14.0) (2026-12-18)
+
+
+### Added
+
+* **player:** delete account ([d6e0d62](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/d6e0d6209fbdce465db744fd31b2744c1691ee86))
+
 ## [1.13.0](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/v1.12.0...v1.13.0) (2026-12-18)
 
 
