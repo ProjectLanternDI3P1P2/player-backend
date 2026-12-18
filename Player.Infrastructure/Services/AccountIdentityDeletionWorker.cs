@@ -29,7 +29,7 @@ public sealed class AccountIdentityDeletionWorker(
         }
     }
 
-    private async Task RetryPendingAsync(CancellationToken token)
+    internal async Task RetryPendingAsync(CancellationToken token)
     {
         await using var scope = scopes.CreateAsyncScope();
         var deletion = scope.ServiceProvider.GetRequiredService<IAccountIdentityDeletion>();
