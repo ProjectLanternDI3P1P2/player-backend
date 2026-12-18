@@ -2,6 +2,7 @@ using MediatR;
 using Player.Domain.Entities;
 using Player.Domain.Enums;
 using Player.Domain.Repositories;
+using Player.Domain.Services;
 
 namespace Player.Application.Features.HeroUseCase.ListHeroes;
 
@@ -41,7 +42,7 @@ public sealed class ListHeroesQueryHandler(IHeroRepository repository)
             hero.Name,
             hero.ClassCode,
             hero.Level,
-            hero.HeroClass.BaseHealth + (hero.Endurance * 6),
+            CombatantStatsCalculator.Calculate(hero, hero.HeroClass).MaxHp,
             hero.CreatedAt,
             hero.Id == selectedHeroId,
             HeroAppearance.From(hero),

@@ -11,7 +11,7 @@ namespace Player.Test.Features.HeroUseCase;
 public sealed class GetHeroSheetQueryHandlerTests
 {
     [Fact]
-    public async Task Handle_OwnedHero_ReturnsItsAttributesHealthAndOrderedAbilities()
+    public async Task Handle_OwnedHero_ReturnsItsAttributesLevelStatsAndOrderedAbilities()
     {
         Guid playerId = Guid.NewGuid();
         Guid heroId = Guid.NewGuid();
@@ -66,7 +66,11 @@ public sealed class GetHeroSheetQueryHandlerTests
                     4,
                     createdAt,
                     new HeroAttributes(10, 3, 4, 2),
-                    78,
+                    // Level 4: the level-1 values (78, 6, 10, 4) grow by 30 %, like in a fight.
+                    101,
+                    8,
+                    13,
+                    5,
                     [
                         new HeroAbility("warrior-guard", "Guard", "Self"),
                         new HeroAbility("warrior-strike", "Strike", "SingleEnemy"),
