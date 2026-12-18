@@ -1,0 +1,14 @@
+@gateway = http://localhost:8088
+@token = replace-with-a-test-account-access-token
+
+### No confirmation (400)
+DELETE {{gateway}}/api/player/v1/me/account
+Authorization: Bearer {{token}}
+
+### Confirm deletion (409 while a session is open; otherwise 204)
+DELETE {{gateway}}/api/player/v1/me/account?confirm=true
+Authorization: Bearer {{token}}
+
+### Replay with the same, still-valid token (204; no second event)
+DELETE {{gateway}}/api/player/v1/me/account?confirm=true
+Authorization: Bearer {{token}}

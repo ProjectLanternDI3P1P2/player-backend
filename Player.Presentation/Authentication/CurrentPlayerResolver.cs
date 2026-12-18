@@ -18,10 +18,13 @@ public sealed class CurrentPlayerResolver(PlayerDbContext dbContext, IClock cloc
     private const string UserIdHeader = "X-User-Id";
     private const string UsernameHeader = "X-Username";
 
-    public async Task<Guid> ResolveAsync(
-        HttpContext? context,
-        CancellationToken cancellationToken
-    ) => (await GetOrCreateAsync(context, cancellationToken)).Id;
+    public async Task<Guid> ResolveAsync(HttpContext? context, CancellationToken cancellationToken)
+    {
+        var player = await GetOrCreateAsync(context, cancellationToken);
+        if (player.AnonymizedAt is not null)
+            throw new UnauthorizedException("This player account was deleted.");
+        return player.Id;
+    }
 
     public async Task<string?> ResolvePublicHandleAsync(
         HttpContext? context,
@@ -44,10 +47,11 @@ public sealed class CurrentPlayerResolver(PlayerDbContext dbContext, IClock cloc
             throw new UnauthorizedException("The authenticated user identity is missing.");
         }
 
+        string deletedSubject = DeletedAccount.SubjectMarker(externalUserId);
         var account = dbContext.Players.Where(candidate =>
-            candidate.ExternalUserId == externalUserId
+            candidate.ExternalUserId == externalUserId || candidate.ExternalUserId == deletedSubject
         );
-        PlayerEntity? player = await account.SingleOrDefaultAsync(cancellationToken);
+        PlayerEntity? player = await account.AsNoTracking().SingleOrDefaultAsync(cancellationToken);
         if (player is not null)
         {
             return player;
