@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 using Player.Domain.Entities;
+using Player.Domain.Exceptions;
 using Player.Domain.Services;
 using Player.Infrastructure.Persistence;
 using Player.Presentation.Authentication;
@@ -61,6 +62,31 @@ public sealed class CurrentPlayerResolverTests
         Guid id = await resolver.ResolveAsync(context, TestContext.Current.CancellationToken);
 
         id.Should().Be(userId);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DeletedPlayer_CannotResolveIdentityOrRecreatePublicProfile(bool hasSubjectMarker)
+    {
+        await using PlayerDbContext dbContext = CreateInMemoryDbContext();
+        CurrentPlayerResolver resolver = CreateResolver(dbContext);
+        var token = TestContext.Current.CancellationToken;
+        var context = new DefaultHttpContext();
+        var subject = Guid.NewGuid().ToString();
+        context.Request.Headers["X-User-Id"] = subject;
+        dbContext.Players.Add(new Player.Domain.Entities.Player
+        {
+            Id = Guid.Parse(subject),
+            ExternalUserId = hasSubjectMarker ? DeletedAccount.SubjectMarker(subject) : subject,
+            AccountStatus = DeletedAccount.Status,
+            AnonymizedAt = DateTimeOffset.UtcNow,
+        });
+        await dbContext.SaveChangesAsync(token);
+
+        await Assert.ThrowsAsync<UnauthorizedException>(() => resolver.ResolveAsync(context, token));
+        (await resolver.ResolvePublicHandleAsync(context, token)).Should().BeNull();
+        (await dbContext.Players.CountAsync(token)).Should().Be(1);
     }
 
     private static CurrentPlayerResolver CreateResolver(PlayerDbContext dbContext) =>

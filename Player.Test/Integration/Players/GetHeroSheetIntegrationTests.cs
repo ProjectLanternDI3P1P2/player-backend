@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Player.Contracts.V1;
 using Player.Domain.Entities;
 using Player.Infrastructure.Persistence;
 using PlayerEntity = Player.Domain.Entities.Player;
@@ -35,10 +36,25 @@ public sealed class GetHeroSheetIntegrationTests(PlayerEndpointFixture fixture)
                     4,
                     new DateTimeOffset(2026, 9, 29, 12, 0, 0, TimeSpan.Zero),
                     new AttributesResponse(10, 3, 4, 2),
-                    78,
+                    101,
+                    8,
+                    13,
+                    5,
                     [new AbilityResponse(SkillCode(heroId), "Strike", "SingleEnemy")]
                 )
             );
+
+        // The sheet shows the stats the hero fights with.
+        using var channel = fixture.CreateGrpcChannel();
+        CombatantSnapshotReply snapshot = await new PlayerHeroService.PlayerHeroServiceClient(
+            channel
+        ).GetCombatantSnapshotAsync(
+            new GetCombatantSnapshotRequest { HeroId = heroId.ToString() },
+            cancellationToken: TestContext.Current.CancellationToken
+        );
+        new[] { snapshot.MaxHp, snapshot.MaxMana, snapshot.Attack, snapshot.Speed }
+            .Should()
+            .Equal(body!.MaximumHealth, body.MaximumMana, body.Attack, body.Speed);
     }
 
     [Fact]
@@ -119,6 +135,9 @@ public sealed class GetHeroSheetIntegrationTests(PlayerEndpointFixture fixture)
         DateTimeOffset CreatedAt,
         AttributesResponse Attributes,
         int MaximumHealth,
+        int MaximumMana,
+        int Attack,
+        int Speed,
         IReadOnlyList<AbilityResponse> Abilities
     );
 

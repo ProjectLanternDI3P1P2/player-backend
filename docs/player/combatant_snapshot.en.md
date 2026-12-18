@@ -19,27 +19,35 @@ Player assigns these attributes when creating a hero. The `InitializeHeroAttribu
 migration also applies them to existing heroes of these classes when all four
 attributes are zero. It preserves any partially populated profile and the hero's level.
 
-| Class | Strength | Endurance | Agility | Intelligence | Attack | Max HP | Max mana |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Warrior | 18 | 16 | 9 | 7 | 18 | 156 | 21 |
-| Shaman | 8 | 13 | 12 | 17 | 17 | 128 | 51 |
-| Mage | 6 | 9 | 14 | 20 | 20 | 99 | 60 |
+| Class | Strength | Endurance | Agility | Intelligence | Level 1: HP / mana / attack / speed | Level 10: HP / mana / attack / speed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Warrior | 18 | 16 | 9 | 7 | 156 / 21 / 18 / 9 | 296 / 40 / 34 / 17 |
+| Shaman | 8 | 13 | 12 | 17 | 128 / 51 / 17 / 12 | 243 / 97 / 32 / 23 |
+| Mage | 6 | 9 | 14 | 20 | 99 / 60 / 20 / 14 | 188 / 114 / 38 / 27 |
 
-Combat values use the default class health and mana, before equipment bonuses.
+Combat values use the default class health and mana, before equipment bonuses. The level-1
+health and mana are the `startingHealth` and `startingMana` of each class in
+`GET /api/player/v1/hero-classes`.
 
 ## Formulas
 
 Isolated in `Player.Domain.Services.CombatantStatsCalculator`; the balance is expected to change.
 
-| Statistic | Formula |
+| Statistic | Level-1 value |
 | --- | --- |
-| `max_hp` | `HeroClass.BaseHealth + Endurance × 6` (same as the hero sheet) |
+| `max_hp` | `HeroClass.BaseHealth + Endurance × 6` |
 | `max_mana` | `HeroClass.BaseMana + Intelligence × 3` |
 | `attack` | `Strength` for warrior, `Intelligence` for mage and shaman |
 | `defense` | Always `0`: heroes have no defense attribute |
 | `speed` | `Agility` |
 
-Values are never negative; `max_hp` is at least 1.
+Every statistic but `defense` then grows by 10 % of its level-1 value per level above 1
+(`GrowthPerLevel`): `value = level-1 value × (1 + 0.10 × (Level − 1))`, rounded half away
+from zero. A mage of level 5 has 139 HP, 84 mana, 28 attack and 20 speed.
+
+Values are never negative; `max_hp` is at least 1. The hero sheet (`maximumHealth`,
+`maximumMana`, `attack`, `speed`) and the hero list (`maximumHealth`) use the same
+calculator, so they always match the snapshot.
 
 ## Abilities
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.13.0](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/v1.12.0...v1.13.0) (2026-12-18)
+
+
+### Added
+
+* **player:** grow hero stats with the level ([0edc991](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/0edc991516981dfd3829fb42af342cb1cf14f007))
+* **player:** grow hero stats with the level ([fa6f216](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/fa6f2164cbb1bb56a0cc0e357b214c8c5b37d3c1))
+
+
+### Fixed
+
+* **player:** create the player on the first profile visit ([c1d89a0](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/c1d89a0c3e73b23ad7baefb48405ccf48753b416))
+* **player:** create the player on the first profile visit ([d1ae39c](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/d1ae39c19ff1b5c338322d77d7b74cf322359673))
+
 ## [1.12.0](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/v1.11.1...v1.12.0) (2026-12-17)
 
 
