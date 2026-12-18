@@ -45,6 +45,50 @@ public sealed class CombatantStatsCalculatorTests
         stats.MaxMana.Should().Be(45);
     }
 
+    [Theory]
+    [InlineData("warrior", 60, 1, 156, 21, 18, 9)]
+    [InlineData("warrior", 60, 10, 296, 40, 34, 17)]
+    [InlineData("shaman", 50, 1, 128, 51, 17, 12)]
+    [InlineData("shaman", 50, 10, 243, 97, 32, 23)]
+    [InlineData("mage", 45, 1, 99, 60, 20, 14)]
+    [InlineData("mage", 45, 5, 139, 84, 28, 20)]
+    [InlineData("mage", 45, 10, 188, 114, 38, 27)]
+    public void Calculate_StartingHero_GrowsTenPercentOfItsLevelOneValuePerLevel(
+        string classCode,
+        int baseHealth,
+        int level,
+        int maxHp,
+        int maxMana,
+        int attack,
+        int speed
+    )
+    {
+        HeroStartingAttributes attributes = HeroStartingAttributes.ForClass(classCode)!;
+        Hero hero = Hero(
+            classCode,
+            attributes.Strength,
+            attributes.Endurance,
+            attributes.Agility,
+            attributes.Intelligence,
+            level
+        );
+
+        CombatantStats stats = CombatantStatsCalculator.Calculate(hero, Class(baseHealth, 0));
+
+        stats.Should().Be(new CombatantStats(maxHp, maxMana, attack, Defense: 0, speed));
+    }
+
+    [Fact]
+    public void Calculate_HalfwayValue_RoundsAwayFromZero()
+    {
+        // 15 speed x 1.1 = 16.5: banker's rounding would give 16.
+        Hero hero = Hero("warrior", strength: 0, endurance: 0, agility: 15, intelligence: 0, 2);
+
+        CombatantStats stats = CombatantStatsCalculator.Calculate(hero, Class(10, 0));
+
+        stats.Speed.Should().Be(17);
+    }
+
     [Fact]
     public void Calculate_NegativeAttributes_NeverReturnsNegativeValues()
     {
@@ -64,11 +108,13 @@ public sealed class CombatantStatsCalculatorTests
         int strength,
         int endurance,
         int agility,
-        int intelligence
+        int intelligence,
+        int level = 1
     ) =>
         new()
         {
             ClassCode = classCode,
+            Level = level,
             Strength = strength,
             Endurance = endurance,
             Agility = agility,

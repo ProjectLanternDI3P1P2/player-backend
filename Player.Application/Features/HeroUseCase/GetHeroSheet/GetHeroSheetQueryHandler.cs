@@ -2,6 +2,7 @@ using MediatR;
 using Player.Domain.Entities;
 using Player.Domain.Exceptions;
 using Player.Domain.Repositories;
+using Player.Domain.Services;
 
 namespace Player.Application.Features.HeroUseCase.GetHeroSheet;
 
@@ -35,6 +36,7 @@ public sealed class GetHeroSheetQueryHandler(IHeroRepository repository)
             return null;
         }
 
+        CombatantStats stats = CombatantStatsCalculator.Calculate(hero, hero.HeroClass);
         return new HeroSheet(
             hero.Id,
             hero.Name,
@@ -42,7 +44,10 @@ public sealed class GetHeroSheetQueryHandler(IHeroRepository repository)
             hero.Level,
             hero.CreatedAt,
             new HeroAttributes(hero.Strength, hero.Endurance, hero.Agility, hero.Intelligence),
-            hero.HeroClass.BaseHealth + (hero.Endurance * 6),
+            stats.MaxHp,
+            stats.MaxMana,
+            stats.Attack,
+            stats.Speed,
             hero.HeroSkills.OrderBy(skill => skill.SkillCode)
                 .Select(skill => new HeroAbility(
                     skill.SkillCode,

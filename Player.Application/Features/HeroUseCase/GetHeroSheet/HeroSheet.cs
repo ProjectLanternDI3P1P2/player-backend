@@ -8,6 +8,9 @@ public sealed record HeroSheet(
     DateTimeOffset CreatedAt,
     HeroAttributes Attributes,
     int MaximumHealth,
+    int MaximumMana,
+    int Attack,
+    int Speed,
     IReadOnlyList<HeroAbility> Abilities,
     HeroAppearance Appearance,
     int DungeonLevel = 1
