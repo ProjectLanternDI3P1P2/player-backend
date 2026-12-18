@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Player.Domain.Entities;
 using Player.Domain.Exceptions;
 using Player.Domain.Services;
@@ -17,7 +18,24 @@ public sealed class CurrentPlayerResolver(PlayerDbContext dbContext, IClock cloc
     private const string UserIdHeader = "X-User-Id";
     private const string UsernameHeader = "X-Username";
 
-    public async Task<Guid> ResolveAsync(HttpContext? context, CancellationToken cancellationToken)
+    public async Task<Guid> ResolveAsync(
+        HttpContext? context,
+        CancellationToken cancellationToken
+    ) => (await GetOrCreateAsync(context, cancellationToken)).Id;
+
+    public async Task<string?> ResolvePublicHandleAsync(
+        HttpContext? context,
+        CancellationToken cancellationToken
+    )
+    {
+        var player = await GetOrCreateAsync(context, cancellationToken);
+        return player.IsPubliclyVisible() ? player.PublicHandle : null;
+    }
+
+    private async Task<PlayerEntity> GetOrCreateAsync(
+        HttpContext? context,
+        CancellationToken cancellationToken
+    )
     {
         string externalUserId = context?.Request.Headers[UserIdHeader].FirstOrDefault()?.Trim()
             ?? "";
@@ -26,16 +44,15 @@ public sealed class CurrentPlayerResolver(PlayerDbContext dbContext, IClock cloc
             throw new UnauthorizedException("The authenticated user identity is missing.");
         }
 
-        PlayerEntity? player = await dbContext.Players.SingleOrDefaultAsync(
-            candidate => candidate.ExternalUserId == externalUserId,
-            cancellationToken
+        var account = dbContext.Players.Where(candidate =>
+            candidate.ExternalUserId == externalUserId
         );
+        PlayerEntity? player = await account.SingleOrDefaultAsync(cancellationToken);
         if (player is not null)
         {
-            return player.Id;
+            return player;
         }
 
-        //TODO: Supprimer ça : Création du player à la création du compte keycloak plutôt qu'à un appel random
         string? username = context?.Request.Headers[UsernameHeader].FirstOrDefault()?.Trim();
         // Other services know the player by X-User-Id (ADR-GLOB-004): a separate id would be refused
         // by Dungeon, whose roster holds the id sent by Player.
@@ -53,7 +70,22 @@ public sealed class CurrentPlayerResolver(PlayerDbContext dbContext, IClock cloc
             CreatedAt = clock.UtcNow,
         };
         dbContext.Players.Add(player);
-        await dbContext.SaveChangesAsync(cancellationToken);
-        return player.Id;
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return player;
+        }
+        catch (DbUpdateException ex)
+            when (ex.InnerException
+                    is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }
+            )
+        {
+            // The game and public site may open simultaneously on the first sign-in.
+            dbContext.Entry(player).State = EntityState.Detached;
+            var existing = await account.SingleOrDefaultAsync(cancellationToken);
+            if (existing is null)
+                throw;
+            return existing;
+        }
     }
 }

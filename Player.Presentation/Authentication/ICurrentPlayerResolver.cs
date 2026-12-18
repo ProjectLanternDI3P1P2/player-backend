@@ -6,4 +6,8 @@ namespace Player.Presentation.Authentication;
 public interface ICurrentPlayerResolver
 {
     Task<Guid> ResolveAsync(HttpContext? context, CancellationToken cancellationToken);
+    Task<string?> ResolvePublicHandleAsync(
+        HttpContext? context,
+        CancellationToken cancellationToken
+    );
 }

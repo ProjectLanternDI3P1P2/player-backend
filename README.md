@@ -55,6 +55,14 @@ The development stack in `frontend-game/compose.backend.dev.yaml` uses
 `Dockerfile.dev` to pack the sibling Dungeon and Leaderboard contracts locally.
 Use a Dungeon checkout containing `AbandonDungeonRun` for this build.
 
+## First profile visit
+
+`POST /api/player/v1/me/profile` uses the authenticated gateway identity and
+takes no request body. It creates the player if needed and returns only
+`publicHandle`. Repeated requests reuse the same player. A first visit requires
+no heroes. Missing authentication returns 401, and hidden profiles return 404.
+Anonymous public profile lookups remain read-only.
+
 ## Internal gRPC contract
 
 `Player.Contracts` owns the versioned `player_v1.proto` contract and the

@@ -8,15 +8,13 @@ namespace Player.Application.Features.PlayerUseCase.GetPublicProfile;
 public sealed class GetPublicProfileQueryHandler(IPlayerRepository repository)
     : IRequestHandler<GetPublicProfileQuery, PublicProfile?>
 {
-    private const string ActiveAccountStatus = "Active";
-
     public async Task<PublicProfile?> Handle(
         GetPublicProfileQuery request,
         CancellationToken cancellationToken
     )
     {
         PlayerEntity? player = await FindAsync(request, cancellationToken);
-        if (player is null || !IsPubliclyVisible(player))
+        if (player is null || !player.IsPubliclyVisible())
             return null;
 
         List<Hero> heroes = player
@@ -66,9 +64,4 @@ public sealed class GetPublicProfileQueryHandler(IPlayerRepository repository)
 
         return repository.GetWithActiveHeroesByPublicHandleAsync(publicHandle, cancellationToken);
     }
-
-    // Anonymized or non-active accounts are indistinguishable from unknown ones.
-    private static bool IsPubliclyVisible(PlayerEntity player) =>
-        player.AnonymizedAt is null
-        && string.Equals(player.AccountStatus, ActiveAccountStatus, StringComparison.Ordinal);
 }
