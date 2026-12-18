@@ -15,9 +15,10 @@ internal sealed record LobbyCommandPreparation(
         Guid sessionId,
         string scope,
         string fingerprint,
-        string creatorRejection,
+        string accessRejection,
         string stateRejection,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        bool ownerOnly = true
     )
     {
         IdempotencyKey? existing = await repository.GetIdempotencyKeyAsync(
@@ -37,11 +38,12 @@ internal sealed record LobbyCommandPreparation(
                 )
             );
 
-        GameSession lobby = await LobbyAccess.GetCreatorLobbyForUpdateAsync(
+        GameSession lobby = await LobbyAccess.GetLobbyForUpdateAsync(
             repository,
             sessionId,
             playerId,
-            creatorRejection,
+            ownerOnly,
+            accessRejection,
             stateRejection,
             cancellationToken
         );

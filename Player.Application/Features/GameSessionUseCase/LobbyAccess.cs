@@ -7,11 +7,13 @@ namespace Player.Application.Features.GameSessionUseCase;
 
 internal static class LobbyAccess
 {
-    public static async Task<GameSession> GetCreatorLobbyForUpdateAsync(
+    /// <summary>Locks the lobby, then checks the caller owns it or, for any member, is in it.</summary>
+    public static async Task<GameSession> GetLobbyForUpdateAsync(
         IGameSessionRepository repository,
         Guid sessionId,
         Guid playerId,
-        string creatorRejection,
+        bool ownerOnly,
+        string accessRejection,
         string stateRejection,
         CancellationToken cancellationToken
     )
@@ -19,8 +21,11 @@ internal static class LobbyAccess
         GameSession? session = await repository.GetByIdForUpdateAsync(sessionId, cancellationToken);
         if (session is null)
             throw new KeyNotFoundException($"Session '{sessionId}' was not found.");
-        if (session.CreatorPlayerId != playerId)
-            throw new ConflictException(creatorRejection);
+        bool allowed = ownerOnly
+            ? session.OwnerPlayerId == playerId
+            : LobbyRules.PresentMemberOf(session, playerId) is not null;
+        if (!allowed)
+            throw new ConflictException(accessRejection);
         if (session.Status != GameSessionStatus.Lobby)
             throw new ConflictException(stateRejection);
         return session;
