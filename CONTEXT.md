@@ -69,6 +69,28 @@ not a Dungeon-owned dungeon run.
 A Player-owned character belonging to one player and one hero class. It may be
 soft-deleted only after active references have been released.
 
+### Account deletion
+
+`DELETE /api/player/v1/me/account?confirm=true` uses only the authenticated
+Keycloak subject asserted by the gateway. Missing confirmation returns `400`.
+A lobby, pending run, active run, or paused run owned by the player or holding
+one of their heroes returns `409`. Close or abandon it explicitly before retrying.
+
+Player anonymizes the player and hero profiles and keeps their historical IDs.
+It clears the hero selection, matchmaking entries and command replay keys.
+The same transaction adds one `player.account-deleted.v1` fact to the outbox.
+Keycloak deletion is then attempted; a confirmed removal or an already missing
+identity yields `204`. On a temporary Keycloak outage the endpoint returns `503`
+and a worker retries the removal. Player access is blocked from the moment of
+anonymization. After Keycloak removal only a subject fingerprint is retained to
+reject stale access tokens and make a confirmed replay with an unexpired token
+safe; the gateway still rejects expired tokens.
+
+Leaderboard removes the public identity from ranking rows without changing the
+hero IDs, scores or positions. Rewards removes the optional account association
+from awards without changing the hero, award, or item history, including on late
+delivery of rewards.
+
 **Matchmaking group**:
 A Player-owned, formed set of compatible matchmaking entries. It can result in
 one game session after the roster is locked.

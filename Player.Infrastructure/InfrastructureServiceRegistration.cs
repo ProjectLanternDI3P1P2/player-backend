@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using Player.Application.Features.PlayerUseCase.DeleteAccount;
 using Player.Domain.Services;
 using Player.Infrastructure.Grpc;
 using Player.Infrastructure.Messaging;
@@ -24,6 +25,24 @@ public static class InfrastructureServiceRegistration
             .GetSection(DatabaseOptions.SectionName)
             .Get<DatabaseOptions>()
             ?? new DatabaseOptions();
+
+        services
+            .AddOptions<KeycloakAccountDeletionOptions>()
+            .BindConfiguration("KeycloakAccountDeletion");
+        services
+            .AddHttpClient<IAccountIdentityDeletion, KeycloakAccountIdentityDeletion>(
+                (provider, client) =>
+                {
+                    string? address = provider
+                        .GetRequiredService<IOptions<KeycloakAccountDeletionOptions>>()
+                        .Value.BaseAddress;
+                    if (!string.IsNullOrWhiteSpace(address))
+                        client.BaseAddress = new Uri(address.TrimEnd('/') + "/");
+                    client.Timeout = TimeSpan.FromSeconds(10);
+                }
+            )
+            .RemoveAllLoggers();
+        services.AddHostedService<AccountIdentityDeletionWorker>();
 
         return services
             .AddSingleton(Options.Create(databaseOptions))

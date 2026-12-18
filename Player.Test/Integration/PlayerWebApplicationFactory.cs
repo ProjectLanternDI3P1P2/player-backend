@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -5,8 +6,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using Player.Application.Features.PlayerUseCase.DeleteAccount;
 using Player.Application.Ports;
 using Player.Infrastructure.Persistence;
+using Player.Infrastructure.Services;
 
 namespace Player.Test.Integration;
 
@@ -32,6 +35,8 @@ public sealed class PlayerWebApplicationFactory(
                     ["ConnectionStrings:DefaultConnection"] = connectionString,
                     ["RabbitMq:Enabled"] = "false",
                     ["Cors:AllowedOrigins:0"] = "http://localhost:3000",
+                    ["KeycloakAccountDeletion:BaseAddress"] = "http://keycloak.test",
+                    ["KeycloakAccountDeletion:ClientSecret"] = "test-only",
                 }
             )
         );
@@ -46,7 +51,26 @@ public sealed class PlayerWebApplicationFactory(
             services.AddDbContext<PlayerDbContext>(options => options.UseNpgsql(connectionString));
             services.RemoveAll<IDungeonClient>();
             services.AddSingleton<IDungeonClient>(new DelegatingDungeonClient(() => dungeonClient));
+            services
+                .AddHttpClient<IAccountIdentityDeletion, KeycloakAccountIdentityDeletion>()
+                .ConfigurePrimaryHttpMessageHandler(() => new KeycloakTestHandler());
         });
+    }
+
+    private sealed class KeycloakTestHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        ) =>
+            Task.FromResult(
+                request.Method == HttpMethod.Post
+                    ? new HttpResponseMessage(HttpStatusCode.OK)
+                    {
+                        Content = new StringContent("""{"access_token":"test"}"""),
+                    }
+                    : new HttpResponseMessage(HttpStatusCode.NoContent)
+            );
     }
 
     private sealed class UnavailableDungeonClient : IDungeonClient

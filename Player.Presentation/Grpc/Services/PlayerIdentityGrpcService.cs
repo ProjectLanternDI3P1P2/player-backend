@@ -20,7 +20,9 @@ public sealed class PlayerIdentityGrpcService(PlayerDbContext dbContext)
             );
 
         Guid? playerId = await dbContext
-            .Players.Where(player => player.ExternalUserId == externalUserId)
+            .Players.Where(player =>
+                player.ExternalUserId == externalUserId && player.AnonymizedAt == null
+            )
             .Select(player => (Guid?)player.Id)
             .SingleOrDefaultAsync(context.CancellationToken);
 
