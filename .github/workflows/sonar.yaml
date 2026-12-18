@@ -77,6 +77,10 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
 
+      - name: Prepare Leaderboard.Contracts 2.1.0 from Leaderboard PR 75
+        if: github.event.pull_request.number == 129
+        run: bash .github/scripts/prepare-leaderboard-contracts.sh
+
       - name: Configure GitHub Packages
         env:
           NUGET_USERNAME: ${{ github.actor }}
