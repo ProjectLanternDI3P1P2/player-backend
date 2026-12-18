@@ -45,15 +45,38 @@ public sealed class GameSessionRepository(PlayerDbContext dbContext) : IGameSess
                 .ThenInclude(x => x.Hero)
             .SingleOrDefaultAsync(x => x.Id == sessionId, cancellationToken);
 
-    public Task<GameSession?> GetByIdForUpdateAsync(
+    // Lock first, read after. Postgres takes one snapshot per statement: a single locked and joined
+    // query would show the members as they were before it waited for the lock, and two players
+    // taking the last seat would both see it free.
+    public async Task<GameSession?> GetByIdForUpdateAsync(
         Guid sessionId,
         CancellationToken cancellationToken
-    ) =>
-        dbContext
-            .GameSessions.FromSql($"SELECT * FROM game_session WHERE id = {sessionId} FOR UPDATE")
-            .Include(x => x.Members)
+    )
+    {
+        await dbContext.Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM game_session WHERE id = {sessionId} FOR UPDATE",
+            cancellationToken
+        );
+        return await dbContext
+            .GameSessions.Include(x => x.Members)
                 .ThenInclude(x => x.Hero)
-            .SingleOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(x => x.Id == sessionId, cancellationToken);
+    }
+
+    public async Task<GameSession?> GetByInviteCodeForUpdateAsync(
+        string inviteCode,
+        CancellationToken cancellationToken
+    )
+    {
+        await dbContext.Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM game_session WHERE invite_code = {inviteCode} FOR UPDATE",
+            cancellationToken
+        );
+        return await dbContext
+            .GameSessions.Include(x => x.Members)
+                .ThenInclude(x => x.Hero)
+            .SingleOrDefaultAsync(x => x.InviteCode == inviteCode, cancellationToken);
+    }
 
     public Task<Hero?> GetActiveHeroForUpdateAsync(
         Guid heroId,
@@ -105,6 +128,12 @@ public sealed class GameSessionRepository(PlayerDbContext dbContext) : IGameSess
             )
             .Select(member => (Guid?)member.SessionId)
             .FirstOrDefaultAsync(cancellationToken);
+
+    public Task<bool> IsHeroSearchingAsync(Guid heroId, CancellationToken cancellationToken) =>
+        dbContext.MatchmakingQueueEntries.AnyAsync(
+            entry => entry.HeroId == heroId && entry.Status == MatchmakingQueueStatus.Waiting,
+            cancellationToken
+        );
 
     public void Add(GameSession session) => dbContext.GameSessions.Add(session);
 
