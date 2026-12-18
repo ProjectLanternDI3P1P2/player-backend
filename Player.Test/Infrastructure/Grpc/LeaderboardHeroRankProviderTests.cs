@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Grpc.Core;
-using Leaderboard.Contracts.V1;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -8,6 +7,7 @@ using Player.Application.Features.MatchmakingUseCase;
 using Player.Domain.Entities;
 using Player.Infrastructure.Grpc.Clients;
 using Player.Infrastructure.Grpc.Configuration;
+using Player.Infrastructure.Grpc.Rank.V1;
 
 namespace Player.Test.Infrastructure.Grpc;
 

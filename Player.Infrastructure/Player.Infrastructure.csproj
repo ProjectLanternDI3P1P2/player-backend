@@ -6,6 +6,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Mirror Leaderboard.Contracts/Protos until the multiplayer contract is published. -->
+    <Protobuf Include="Grpc/Protos/leaderboard_rank_v1.proto" GrpcServices="Client" />
+    <PackageReference Include="Grpc.Tools" Version="2.86.0" PrivateAssets="all" />
     <PackageReference Include="Bogus" Version="35.6.5" />
     <PackageReference Include="Dungeon.Contracts" Version="[11.0.0]" />
     <PackageReference Include="Grpc.Net.Client" Version="2.85.0" />
@@ -34,6 +37,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Player.Test" />
     <ProjectReference Include="..\Player.Application\Player.Application.csproj" />
     <ProjectReference Include="..\Player.Contracts\Player.Contracts.csproj" />
     <ProjectReference Include="..\Player.Domain\Player.Domain.csproj" />

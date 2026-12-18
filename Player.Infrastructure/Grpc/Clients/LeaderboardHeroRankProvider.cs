@@ -1,10 +1,10 @@
 using Grpc.Core;
-using Leaderboard.Contracts.V1;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Player.Application.Features.MatchmakingUseCase;
 using Player.Domain.Entities;
 using Player.Infrastructure.Grpc.Configuration;
+using Player.Infrastructure.Grpc.Rank.V1;
 
 namespace Player.Infrastructure.Grpc.Clients;
 

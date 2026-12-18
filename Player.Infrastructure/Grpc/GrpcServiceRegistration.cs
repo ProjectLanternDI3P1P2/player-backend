@@ -1,5 +1,4 @@
 using Dungeon.Contracts.V1;
-using Leaderboard.Contracts.V1;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -7,6 +6,7 @@ using Player.Application.Features.MatchmakingUseCase;
 using Player.Application.Ports;
 using Player.Infrastructure.Grpc.Clients;
 using Player.Infrastructure.Grpc.Configuration;
+using Player.Infrastructure.Grpc.Rank.V1;
 
 namespace Player.Infrastructure.Grpc;
 

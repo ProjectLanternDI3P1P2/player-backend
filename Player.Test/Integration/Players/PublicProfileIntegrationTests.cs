@@ -14,6 +14,60 @@ public sealed class PublicProfileIntegrationTests(PlayerEndpointFixture fixture)
     private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
 
     [Fact]
+    public async Task FirstProfileVisit_CreatesOneVisiblePlayerWithoutHeroes()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var subject = Guid.NewGuid();
+        fixture.AuthenticateAs(subject);
+        using var client = fixture.HttpClient;
+        client.DefaultRequestHeaders.Add("X-Username", "New Player");
+        string handle = PlayerPublicHandle.Create("New Player", subject);
+
+        var visits = await Task.WhenAll(
+            client.PostAsync("/api/player/v1/me/profile", null, token),
+            client.PostAsync("/api/player/v1/me/profile", null, token)
+        );
+        foreach (var response in visits)
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            response.Headers.CacheControl!.NoStore.Should().BeTrue();
+            var body = await response.Content.ReadAsStringAsync(token);
+            body.Should().Be(JsonSerializer.Serialize(new { publicHandle = handle }));
+        }
+
+        var profile = await AnonymousClient()
+            .GetAsync($"/api/player/v1/players/by-handle/{handle}/public-profile", token);
+        profile.StatusCode.Should().Be(HttpStatusCode.OK);
+        var json = await profile.Content.ReadAsStringAsync(token);
+        var player = JsonSerializer.Deserialize<PublicProfileBody>(json, WebJson)!;
+        player.DisplayName.Should().Be("New Player");
+        player.Heroes.Should().BeEmpty();
+        player.Counters.Should().Be(new CountersBody(0, 0, 0));
+    }
+
+    [Fact]
+    public async Task EnsureProfile_RequiresGatewayIdentity()
+    {
+        var response = await AnonymousClient()
+            .PostAsync("/api/player/v1/me/profile", null, TestContext.Current.CancellationToken);
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task EnsureProfile_DoesNotExposeOrRecreateAnAnonymizedPlayer()
+    {
+        var id = Guid.NewGuid();
+        await fixture.SeedAsync(context => SeedAsync(context, id, "Hidden", DateTimeOffset.UtcNow));
+        fixture.AuthenticateAs(id);
+        var response = await fixture.HttpClient.PostAsync(
+            "/api/player/v1/me/profile",
+            null,
+            TestContext.Current.CancellationToken
+        );
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task GetByHandle_AnonymousVisitor_ReturnsPublicProfileWithFreshnessPolicy()
     {
         Guid playerId = Guid.NewGuid();

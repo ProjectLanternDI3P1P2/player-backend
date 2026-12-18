@@ -26,11 +26,12 @@ public sealed class GetCombatantSnapshotQueryHandlerTests
         snapshot.Name.Should().Be("Aldric");
         snapshot.ClassCode.Should().Be("warrior");
         snapshot.Level.Should().Be(2);
-        snapshot.MaxHp.Should().Be(156);
-        snapshot.MaxMana.Should().Be(21);
-        snapshot.Attack.Should().Be(18);
+        // Level 2: the level-1 values (156, 21, 18, 9) grow by 10 %; defense does not.
+        snapshot.MaxHp.Should().Be(172);
+        snapshot.MaxMana.Should().Be(23);
+        snapshot.Attack.Should().Be(20);
         snapshot.Defense.Should().Be(0);
-        snapshot.Speed.Should().Be(9);
+        snapshot.Speed.Should().Be(10);
         snapshot.Appearance.Should().Be(new HeroAppearance(4, "bob1", 3));
     }
 

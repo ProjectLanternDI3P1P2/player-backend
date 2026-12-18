@@ -36,7 +36,9 @@ public sealed class HeroRepository(PlayerDbContext dbContext) : IHeroRepository
     ) =>
         await dbContext
             .Heroes.AsNoTracking()
-            .Where(hero => !hero.IsDeleted && heroIds.Contains(hero.Id))
+            .Where(hero =>
+                heroIds.Contains(hero.Id) && (!hero.IsDeleted || hero.Player.AnonymizedAt != null)
+            )
             .Select(hero => new
             {
                 Hero = hero,
@@ -118,7 +120,9 @@ public sealed class HeroRepository(PlayerDbContext dbContext) : IHeroRepository
         CancellationToken cancellationToken
     ) =>
         dbContext
-            .Players.FromSql($"SELECT * FROM player WHERE id = {playerId} FOR UPDATE")
+            .Players.FromSql(
+                $"SELECT * FROM player WHERE id = {playerId} AND anonymized_at IS NULL FOR UPDATE"
+            )
             .SingleOrDefaultAsync(cancellationToken);
 
     public Task<HeroClass?> GetHeroClassAsync(
