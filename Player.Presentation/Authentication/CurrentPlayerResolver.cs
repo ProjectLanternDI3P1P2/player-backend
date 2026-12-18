@@ -18,10 +18,7 @@ public sealed class CurrentPlayerResolver(PlayerDbContext dbContext, IClock cloc
     private const string UserIdHeader = "X-User-Id";
     private const string UsernameHeader = "X-Username";
 
-    public async Task<Guid> ResolveAsync(
-        HttpContext? context,
-        CancellationToken cancellationToken
-    )
+    public async Task<Guid> ResolveAsync(HttpContext? context, CancellationToken cancellationToken)
     {
         var player = await GetOrCreateAsync(context, cancellationToken);
         if (player.AnonymizedAt is not null)
@@ -51,13 +48,9 @@ public sealed class CurrentPlayerResolver(PlayerDbContext dbContext, IClock cloc
         }
 
         string deletedSubject = DeletedAccount.SubjectMarker(externalUserId);
-        var account = dbContext
-            .Players
-            .Where(
-                candidate =>
-                    candidate.ExternalUserId == externalUserId
-                    || candidate.ExternalUserId == deletedSubject
-            );
+        var account = dbContext.Players.Where(candidate =>
+            candidate.ExternalUserId == externalUserId || candidate.ExternalUserId == deletedSubject
+        );
         PlayerEntity? player = await account.AsNoTracking().SingleOrDefaultAsync(cancellationToken);
         if (player is not null)
         {

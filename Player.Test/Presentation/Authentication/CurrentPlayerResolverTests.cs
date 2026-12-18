@@ -67,7 +67,9 @@ public sealed class CurrentPlayerResolverTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task DeletedPlayer_CannotResolveIdentityOrRecreatePublicProfile(bool hasSubjectMarker)
+    public async Task DeletedPlayer_CannotResolveIdentityOrRecreatePublicProfile(
+        bool hasSubjectMarker
+    )
     {
         await using PlayerDbContext dbContext = CreateInMemoryDbContext();
         CurrentPlayerResolver resolver = CreateResolver(dbContext);
@@ -75,16 +77,20 @@ public sealed class CurrentPlayerResolverTests
         var context = new DefaultHttpContext();
         var subject = Guid.NewGuid().ToString();
         context.Request.Headers["X-User-Id"] = subject;
-        dbContext.Players.Add(new Player.Domain.Entities.Player
-        {
-            Id = Guid.Parse(subject),
-            ExternalUserId = hasSubjectMarker ? DeletedAccount.SubjectMarker(subject) : subject,
-            AccountStatus = DeletedAccount.Status,
-            AnonymizedAt = DateTimeOffset.UtcNow,
-        });
+        dbContext.Players.Add(
+            new Player.Domain.Entities.Player
+            {
+                Id = Guid.Parse(subject),
+                ExternalUserId = hasSubjectMarker ? DeletedAccount.SubjectMarker(subject) : subject,
+                AccountStatus = DeletedAccount.Status,
+                AnonymizedAt = DateTimeOffset.UtcNow,
+            }
+        );
         await dbContext.SaveChangesAsync(token);
 
-        await Assert.ThrowsAsync<UnauthorizedException>(() => resolver.ResolveAsync(context, token));
+        await Assert.ThrowsAsync<UnauthorizedException>(() =>
+            resolver.ResolveAsync(context, token)
+        );
         (await resolver.ResolvePublicHandleAsync(context, token)).Should().BeNull();
         (await dbContext.Players.CountAsync(token)).Should().Be(1);
     }
