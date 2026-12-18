@@ -1,7 +1,9 @@
 using Dungeon.Contracts.V1;
+using Leaderboard.Contracts.V1;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Player.Application.Features.MatchmakingUseCase;
 using Player.Application.Ports;
 using Player.Infrastructure.Grpc.Clients;
 using Player.Infrastructure.Grpc.Configuration;
@@ -21,6 +23,26 @@ public static class GrpcServiceRegistration
             ?? new DungeonGrpcClientOptions();
 
         ValidateDungeonGrpcClientOptions(dungeonGrpcClientOptions);
+        LeaderboardGrpcClientOptions leaderboardOptions = configuration
+            .GetSection(LeaderboardGrpcClientOptions.SectionName)
+            .Get<LeaderboardGrpcClientOptions>()
+            ?? new LeaderboardGrpcClientOptions();
+        if (
+            !Uri.TryCreate(leaderboardOptions.Address, UriKind.Absolute, out _)
+            || leaderboardOptions.TimeoutSeconds <= 0
+        )
+        {
+            throw new InvalidOperationException(
+                "Grpc:Leaderboard needs an absolute Address and a positive TimeoutSeconds."
+            );
+        }
+
+        services
+            .AddSingleton(Options.Create(leaderboardOptions))
+            .AddGrpcClient<LeaderboardRankService.LeaderboardRankServiceClient>(options =>
+                options.Address = new Uri(leaderboardOptions.Address)
+            );
+        services.AddScoped<IHeroRankProvider, LeaderboardHeroRankProvider>();
 
         return services
             .AddSingleton(Options.Create(dungeonGrpcClientOptions))
