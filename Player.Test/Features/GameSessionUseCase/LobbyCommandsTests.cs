@@ -6,6 +6,7 @@ using Player.Application.Features.GameSessionUseCase.ChangeSessionHero;
 using Player.Application.Features.GameSessionUseCase.JoinLobby;
 using Player.Application.Features.GameSessionUseCase.KickMember;
 using Player.Application.Features.GameSessionUseCase.LeaveLobby;
+using Player.Application.Features.GameSessionUseCase.LeaveRun;
 using Player.Application.Features.GameSessionUseCase.SetReady;
 using Player.Application.Features.GameSessionUseCase.StartSession;
 using Player.Application.Features.GameSessionUseCase.TransferOwnership;
@@ -60,6 +61,61 @@ public sealed class LobbyCommandsTests
             .Setup(x => x.AddOutboxMessage(It.IsAny<OutboxMessage>()))
             .Callback<OutboxMessage>(_outbox.Add);
     }
+
+    // ---- leaving a run
+
+    [Fact]
+    public async Task LeaveRun_AMember_LeavesTheRunThatGoesOn()
+    {
+        Guid runId = StartRun();
+        Mock<IDungeonRunAbandoner> dungeon = new();
+        dungeon.Setup(x => x.LeaveRunAsync(_lobby.Id, runId, _secondId, _token)).ReturnsAsync(true);
+
+        GameSessionSnapshot result = await LeaveRun(dungeon, _secondId);
+
+        result.Members.Select(member => member.PlayerId).Should().Equal(_ownerId);
+        result.State.Should().Be("Active");
+        GameEventEnvelope
+            .Parser.ParseFrom(_outbox.Single().Body)
+            .EventType.Should()
+            .Be("player.game-session-participant-left");
+    }
+
+    [Fact]
+    public async Task LeaveRun_TheOwner_IsRefused()
+    {
+        StartRun();
+
+        await FluentActions
+            .Awaiting(() => LeaveRun(new Mock<IDungeonRunAbandoner>(), _ownerId))
+            .Should()
+            .ThrowAsync<ConflictException>();
+    }
+
+    [Fact]
+    public async Task LeaveRun_WhenTheRunHasEnded_KeepsTheMember()
+    {
+        StartRun();
+
+        await FluentActions
+            .Awaiting(() => LeaveRun(new Mock<IDungeonRunAbandoner>(), _secondId))
+            .Should()
+            .ThrowAsync<ConflictException>();
+        _lobby.Members.Should().OnlyContain(member => member.IsPresent);
+    }
+
+    private Guid StartRun()
+    {
+        _lobby.Status = GameSessionStatus.Active;
+        _lobby.DungeonRunId = Guid.NewGuid();
+        return _lobby.DungeonRunId.Value;
+    }
+
+    private Task<GameSessionSnapshot> LeaveRun(Mock<IDungeonRunAbandoner> dungeon, Guid playerId) =>
+        new LeaveRunCommandHandler(_repository.Object, dungeon.Object, _clock).Handle(
+            new LeaveRunCommand(playerId, _lobby.Id),
+            _token
+        );
 
     // ---- join
 
