@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Options;
+using Player.Domain.Services;
 using Player.Presentation.Authentication;
 using Player.Presentation.Configuration;
 using Player.Presentation.Extensions.LogExtension;
 using Player.Presentation.Grpc.Interceptors;
+using Player.Presentation.Hubs;
 using Player.Presentation.Hubs.Filters;
 using Player.Presentation.Middleware;
 using Serilog;
@@ -75,6 +77,13 @@ public static class BuilderExtension
         builder.Services.AddTransient<SignalRCommandExceptionFilter>();
         builder.Services.AddScoped<ICurrentPlayerResolver, CurrentPlayerResolver>();
         builder.Services.AddHttpClient();
+        MatchmakingRules matchmaking = builder
+            .Configuration.GetSection("Matchmaking")
+            .Get<MatchmakingRules>()
+            ?? new MatchmakingRules();
+        builder.Services.AddSingleton(matchmaking);
+        if (matchmaking.Enabled)
+            builder.Services.AddHostedService<MatchmakingWorker>();
 
         return builder;
     }

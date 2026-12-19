@@ -2,6 +2,7 @@ using Dungeon.Contracts.V1;
 using Grpc.Core;
 using Microsoft.Extensions.Options;
 using Player.Application.Ports;
+using Player.Domain.Exceptions;
 using Player.Infrastructure.Grpc.Configuration;
 
 namespace Player.Infrastructure.Grpc.Clients;
@@ -83,5 +84,34 @@ public sealed class DungeonGrpcClient(
             )
         );
         return response.Abandoned;
+    }
+
+    public async Task<bool> LeaveRunAsync(
+        Guid sessionId,
+        Guid runId,
+        Guid playerId,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            LeaveDungeonRunResponse response = await client.LeaveDungeonRunAsync(
+                new LeaveDungeonRunRequest
+                {
+                    GameSessionId = sessionId.ToString(),
+                    RunId = runId.ToString(),
+                    PlayerId = playerId.ToString(),
+                },
+                new CallOptions(
+                    deadline: DateTime.UtcNow.AddSeconds(options.Value.TimeoutSeconds),
+                    cancellationToken: cancellationToken
+                )
+            );
+            return response.Left;
+        }
+        catch (RpcException exception) when (exception.StatusCode == StatusCode.FailedPrecondition)
+        {
+            throw new ConflictException("Finish the fight before leaving the run.");
+        }
     }
 }

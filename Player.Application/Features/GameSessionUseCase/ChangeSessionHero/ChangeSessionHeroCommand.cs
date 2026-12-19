@@ -1,4 +1,4 @@
-using MediatR;
+using Player.Application.Abstractions;
 
 namespace Player.Application.Features.GameSessionUseCase.ChangeSessionHero;
 
@@ -7,4 +7,4 @@ public sealed record ChangeSessionHeroCommand(
     Guid SessionId,
     Guid HeroId,
     Guid IdempotencyKey
-) : IRequest<GameSessionSnapshot>;
+) : ICommand<GameSessionSnapshot>;

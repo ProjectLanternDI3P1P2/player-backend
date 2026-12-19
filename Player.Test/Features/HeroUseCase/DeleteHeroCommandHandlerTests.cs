@@ -254,6 +254,7 @@ public sealed class DeleteHeroCommandHandlerTests
         {
             Id = Guid.NewGuid(),
             CreatorPlayerId = playerId,
+            OwnerPlayerId = playerId,
             Status = status,
             Mode = heroes.Length > 1 ? "Group" : "Solo",
         };

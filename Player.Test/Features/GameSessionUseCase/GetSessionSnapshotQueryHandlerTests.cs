@@ -116,6 +116,7 @@ public sealed class GetSessionSnapshotQueryHandlerTests
         {
             Id = Guid.NewGuid(),
             CreatorPlayerId = playerId,
+            OwnerPlayerId = playerId,
             Status = status,
             Mode = "Solo",
             CreatedAt = CreatedAt,

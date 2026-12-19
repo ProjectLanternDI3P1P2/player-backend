@@ -18,7 +18,19 @@ public sealed class MatchmakingQueueEntryConfiguration
         builder
             .Property(x => x.NewGamePlusLevelAtEntry)
             .HasColumnName("new_game_plus_level_at_entry");
+        builder.Property(x => x.RankAtEntry).HasColumnName("rank_at_entry");
         builder.Property(x => x.EnteredAt).HasColumnName("entered_at");
+        // A player, and a hero, wait in at most one search.
+        builder
+            .HasIndex(x => x.PlayerId)
+            .IsUnique()
+            .HasDatabaseName("IX_matchmaking_queue_entry_player_waiting")
+            .HasFilter("status = 'Waiting'");
+        builder
+            .HasIndex(x => x.HeroId)
+            .IsUnique()
+            .HasDatabaseName("IX_matchmaking_queue_entry_hero_waiting")
+            .HasFilter("status = 'Waiting'");
         builder.Property(x => x.LeftAt).HasColumnName("left_at");
         builder
             .HasOne(x => x.Player)

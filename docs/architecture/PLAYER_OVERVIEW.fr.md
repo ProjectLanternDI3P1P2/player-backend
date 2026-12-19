@@ -99,6 +99,48 @@ Matchmaking
 
 Dans le lobby, les joueurs peuvent rejoindre, quitter ou changer de héros. Lorsque le créateur démarre la partie, le roster est définitivement verrouillé, puis transmis à Dungeon. Ce verrouillage évite les arrivées ou départs pendant la création du donjon et simplifie la concurrence entre Player, Dungeon et Combat.
 
+### Lobby multijoueur (ADR-GLOB-012)
+
+Un lobby tient de 1 à 4 héros. Chaque lobby a un **code d'invitation** de 6 caractères (sans `0`, `1`, `I`, `L`, `O`) et un **propriétaire** distinct du créateur. Le créateur ne change jamais ; le propriétaire démarre, exclut et abandonne.
+
+| Commande `PlayerHub` | Qui | Effet |
+|---|---|---|
+| `CreateSoloLobby` | un joueur | Crée un lobby d'un membre, avec son code. Le créateur en est le propriétaire. |
+| `JoinLobby { inviteCode, heroId }` | un joueur | Entre dans le lobby du code. Refusé : lobby plein (4), héros déjà dans une session, écart de niveau de donjon supérieur à 2, déjà membre. Un code inconnu, fermé ou démarré répond pareil (`404`). |
+| `LeaveLobby` | un membre | Quitte. Si le propriétaire part, le membre présent depuis le plus longtemps hérite. Le dernier qui part ferme le lobby (`LobbyEmpty`). |
+| `KickMember { targetPlayerId }` | propriétaire | Exclut un autre membre. |
+| `SetReady { ready }` | un membre | Se déclare prêt ; changer de héros annule le « prêt ». |
+| `TransferOwnership { newOwnerPlayerId }` | propriétaire | Donne la couronne à un autre membre sans quitter. |
+| `ChangeSessionHero` | un membre | Change **son** héros. |
+| `StartSession` | propriétaire | Exige tous les autres membres prêts. Le propriétaire est l'autorité envoyée à Dungeon (`creator_player_id`). Le mode passe à `Party` s'il y a plus d'un héros. |
+
+Chaque commande porte un `commandId` (idempotence, comme avant). Le snapshot `SessionStateChanged` ajoute `ownerPlayerId`, `inviteCode`, `maxMembers` et, par membre, `playerId`, `isOwner` (icône couronne côté client) et `isReady`. Il est diffusé au groupe `session:{id}` à chaque changement.
+
+`ParticipantJoined` (`isCreator` à `false` pour les suivants) et `ParticipantLeft` (`Voluntary`, `Removed`) partent dans l'outbox pour **chaque** membre. Les commandes verrouillent la ligne de session (`SELECT … FOR UPDATE`) avant de lire les membres : deux joueurs sur la dernière place, un seul entre.
+
+### Recherche de joueurs (matchmaking par rang)
+
+| Commande `PlayerHub` | Effet |
+|---|---|
+| `StartMatchmaking { heroId }` | Met le héros dans la file. Refusé si le héros est déjà dans une session. Rejouer avec le même héros ne change rien ; un autre héros pendant la recherche est refusé. |
+| `CancelMatchmaking` | Quitte la file. Sans recherche en cours, ne fait rien. |
+| `GetMatchmakingStatus` | Dit si une recherche tourne (après un rechargement de page). |
+
+Un héros en recherche ne peut ni créer un lobby, ni en rejoindre un, ni être choisi dans un lobby. Une recherche vit autant que la connexion qui l'a lancée : si elle se ferme, la recherche s'arrête. Sans match, elle expire au bout de `ExpireAfterSeconds` (300 s).
+
+Un worker (`MatchmakingWorker`, sur chaque instance) passe toutes les `TickSeconds` (2 s). Un verrou consultatif Postgres (`pg_try_advisory_xact_lock`) laisse une seule instance former des groupes à la fois. Le joueur en attente depuis le plus longtemps sert de départ, puis les rangs les plus proches le rejoignent :
+
+- **4 joueurs compatibles : le groupe se forme tout de suite.**
+- **2 ou 3 : il se forme quand le joueur de départ attend depuis `PartialGroupAfterSeconds` (30 s).**
+- La distance de rang acceptée entre deux membres, en points de centile, commence à `InitialRankGap` (5) et grandit de `WidenBy` (5) toutes les `WidenEverySeconds` (10 s), sans dépasser `MaxRankGap` (30).
+- La règle existante reste : deux héros d'un même groupe sont à 2 niveaux de donjon d'écart au plus.
+
+Le groupe devient un lobby (`GameSession` en `Lobby`, mode `Party`, code d'invitation), dont le joueur qui a le plus attendu est propriétaire. Chaque membre reçoit `MatchFound { sessionId }` sur son groupe `player:{playerId}` et lit le lobby avec `GetSessionSnapshot`. Les membres doivent se déclarer prêts comme dans un lobby d'amis. `ParticipantJoined` part pour chacun. Réglages : section de configuration `Matchmaking` (`Enabled`, `TargetSize`, `MinSize`, etc.).
+
+**Le rang** est la position du héros au classement de Leaderboard, ramenée à un **centile** : 0 pour le premier, 100 pour le dernier, 100 aussi pour un héros que personne n'a classé (sans score ni XP). Player le demande à Leaderboard par gRPC (`LeaderboardRankService/GetHeroRank`, port interne 8081, `Grpc:Leaderboard:Address`, délai de 2 s) au moment où la recherche commence, puis le garde dans la file. Si Leaderboard ne répond pas (indisponible, délai dépassé), le héros compte comme non classé : une recherche n'échoue jamais pour cela, et la règle des 2 niveaux de donjon d'un groupe tient toujours. Les distances de la file sont donc des points de centile : écart de départ `InitialRankGap` 5, +`WidenBy` 5 toutes les 10 s, plafond `MaxRankGap` 30. `DungeonLevelHeroRankProvider` (le niveau de donjon) reste la solution pour un déploiement sans Leaderboard et pour les tests.
+
+Limite connue : une connexion d'un joueur exclu d'un lobby reste dans le groupe SignalR jusqu'à sa reconnexion, sans plus apparaître dans les snapshots.
+
 ## 6. GameSession
 
 La `GameSession` représente une partie du joueur. Elle est distincte de la session d'authentification et du `DungeonRun`.

@@ -233,10 +233,12 @@ public sealed class CloseEndedRunCommandHandlerTests
     private GameSession ActiveSession()
     {
         Guid runId = Guid.NewGuid();
+        Guid ownerId = Guid.NewGuid();
         GameSession session = new()
         {
             Id = Guid.NewGuid(),
-            CreatorPlayerId = Guid.NewGuid(),
+            CreatorPlayerId = ownerId,
+            OwnerPlayerId = ownerId,
             Status = GameSessionStatus.Active,
             Mode = "Solo",
             DungeonRunId = runId,

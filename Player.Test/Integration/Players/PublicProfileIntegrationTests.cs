@@ -245,6 +245,7 @@ public sealed class PublicProfileIntegrationTests(PlayerEndpointFixture fixture)
         {
             Id = sessionId,
             CreatorPlayerId = playerId,
+            OwnerPlayerId = playerId,
             Status = status,
             Mode = "Solo",
             EndedAt = endedAt,

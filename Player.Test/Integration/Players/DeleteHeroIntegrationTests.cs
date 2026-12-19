@@ -233,6 +233,7 @@ public sealed class DeleteHeroIntegrationTests(PlayerEndpointFixture fixture)
         {
             Id = sessionId,
             CreatorPlayerId = playerId,
+            OwnerPlayerId = playerId,
             Status = status,
             Mode = "Solo",
             Members =
