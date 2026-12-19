@@ -8,6 +8,7 @@ using Player.Application.Features.GameSessionUseCase.GetSessionSnapshot;
 using Player.Application.Features.GameSessionUseCase.JoinLobby;
 using Player.Application.Features.GameSessionUseCase.KickMember;
 using Player.Application.Features.GameSessionUseCase.LeaveLobby;
+using Player.Application.Features.GameSessionUseCase.LeaveRun;
 using Player.Application.Features.GameSessionUseCase.SetReady;
 using Player.Application.Features.GameSessionUseCase.StartSession;
 using Player.Application.Features.GameSessionUseCase.TransferOwnership;
@@ -70,6 +71,26 @@ public sealed class PlayerHub(ISender sender, ICurrentPlayerResolver currentPlay
             Context.ConnectionAborted
         );
         await PublishSessionAsync(session);
+        return SessionCommandAcknowledgement.Approve(session);
+    }
+
+    public async Task<SessionCommandAcknowledgement> LeaveRun(SessionSnapshotRequest request)
+    {
+        Guid playerId = await ResolvePlayerIdAsync();
+        GameSessionSnapshot session = await sender.Send<GameSessionSnapshot>(
+            new LeaveRunCommand(playerId, request.SessionId),
+            Context.ConnectionAborted
+        );
+        await BroadcastToGroupAsync(
+            GroupName(session.SessionId),
+            nameof(SessionStateChanged),
+            SessionStateChanged.From(session)
+        );
+        await Groups.RemoveFromGroupAsync(
+            Context.ConnectionId,
+            GroupName(session.SessionId),
+            Context.ConnectionAborted
+        );
         return SessionCommandAcknowledgement.Approve(session);
     }
 
