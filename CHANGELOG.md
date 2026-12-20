@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.15.0](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/v1.14.0...v1.15.0) (2026-12-20)
+
+
+### Added
+
+* **player:** add the ready state and the hand-over of a lobby ([51a190e](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/51a190ef0bd3449816aa09701dbad95c9d35376a))
+* **player:** give a lobby an owner, an invite code and ready members ([3f6bec3](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/3f6bec305a5d19d8bf19e020aec78b2101f458ce))
+* **player:** let a member leave a lobby and the owner remove one ([4dc6d56](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/4dc6d56c7ac0ded9f28391c1cfe25ebd364635bf))
+* **player:** let a member leave a running dungeon ([f95dec9](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/f95dec93e43833530c49ef9fb4b98b04d0c54d3d))
+* **player:** let a player join a lobby with its code ([58f067c](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/58f067c9ff39fe6b8975094aab811e15f48134ea))
+* **player:** let the owner start, any member change hero ([0492555](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/04925555f113e6d6cbe79da659d26b7dbc8e37c9))
+* **player:** match heroes on their rank in the Leaderboard ([f2afc22](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/f2afc22ea1f33b82375a4a1e62b3cff0cf12b4a1))
+* **player:** multiplayer lobbies and rank matchmaking ([8bb8e34](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/8bb8e34dde7aa409ac92e696f5954865c84e7da2))
+* **player:** offer lobbies and matchmaking on the hub ([6ea3d23](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/6ea3d2342b672678b213508fc95729b86e14821a))
+* **player:** plan matchmaking groups from the players who wait ([a3abf18](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/a3abf18a42872d8a13a6f8700f08c6761617c6a5))
+* **player:** share the lobby rules and the lobby events between commands ([b34bbbd](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/b34bbbdc8f8998958744e310864fbef824f4057a))
+* **player:** start, cancel and form matchmaking searches ([06d8fa2](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/06d8fa2cdeaf74cba29f4e0e0c5208d41fe88765))
+* **player:** store the matchmaking queue ([05c3316](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/05c33162a42586982debd26c43110014836ccbb1))
+* **player:** store the owner, the invite code and the ready state ([f37e1e4](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/f37e1e47b8c5aa298c14f100b9e08cc7a4dc6481))
+
+
+### Fixed
+
+* **matchmaking:** resolve the internal leaderboard service in production ([f64cf9b](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/f64cf9bad05ac17dcf54b18c919167b861c16a51))
+* **player:** reconcile multiplayer with current dev contracts and tests ([4a023d1](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/4a023d14180e008d4abd7f55d9ab4fbc40a649e6))
+
 ## [1.14.0](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/v1.13.0...v1.14.0) (2026-12-18)
 
 
