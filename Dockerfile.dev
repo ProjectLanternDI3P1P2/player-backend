@@ -8,12 +8,12 @@ RUN dotnet pack Dungeon.Contracts/Dungeon.Contracts.csproj -p:Version=12.0.0 --c
 FROM --platform=${DOTNET_SDK_PLATFORM} mcr.microsoft.com/dotnet/sdk:10.0 AS leaderboard-package
 WORKDIR /contracts
 COPY --from=leaderboard-contracts . .
-RUN dotnet pack Leaderboard.Contracts/Leaderboard.Contracts.csproj --configuration Release --output /local-packages
+RUN dotnet pack Leaderboard.Contracts/Leaderboard.Contracts.csproj -p:Version=3.0.0 --configuration Release --output /local-packages
 
 FROM --platform=${DOTNET_SDK_PLATFORM} mcr.microsoft.com/dotnet/sdk:10.0 AS reward-package
 WORKDIR /contracts
 COPY --from=reward-contracts . .
-RUN dotnet pack Reward.Contracts/Reward.Contracts.csproj --configuration Release --output /local-packages
+RUN dotnet pack Reward.Contracts/Reward.Contracts.csproj -p:Version=8.0.0 --configuration Release --output /local-packages
 
 FROM --platform=${DOTNET_SDK_PLATFORM} mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
