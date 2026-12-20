@@ -105,7 +105,7 @@ public sealed class GameSessionHandlersTests
                         start.CommandId == commandId
                         && start.SessionId == sessionId
                         && start.RequestedByPlayerId == playerId
-                        && start.CreatorPlayerId == session.CreatorPlayerId
+                        && start.CreatorPlayerId == session.OwnerPlayerId
                         && start.Participants.Single() == new DungeonParticipant(heroId, playerId)
                         && start.DungeonLevel == 1
                         && start.Seed == "0KX4-M2T9-QZ7PA"
@@ -382,6 +382,7 @@ public sealed class GameSessionHandlersTests
         {
             Id = sessionId,
             CreatorPlayerId = playerId,
+            OwnerPlayerId = playerId,
             Status = GameSessionStatus.Lobby,
             Mode = "Solo",
             DungeonSeed = dungeonSeed,

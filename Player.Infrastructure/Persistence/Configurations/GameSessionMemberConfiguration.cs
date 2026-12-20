@@ -21,6 +21,7 @@ public sealed class GameSessionMemberConfiguration : IEntityTypeConfiguration<Ga
             .HasColumnName("member_status")
             .HasMaxLength(32);
         builder.Property(x => x.JoinedAt).HasColumnName("joined_at");
+        builder.Property(x => x.IsReady).HasColumnName("is_ready");
         builder.Property(x => x.LeftAt).HasColumnName("left_at");
         builder.Property(x => x.DungeonRunId).HasColumnName("dungeon_run_id");
         builder.Property(x => x.DungeonLevelAtStart).HasColumnName("dungeon_level_at_start");

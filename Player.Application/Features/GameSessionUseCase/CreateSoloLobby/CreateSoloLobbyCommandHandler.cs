@@ -1,8 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using Google.Protobuf;
-using Google.Protobuf.WellKnownTypes;
-using Leaderboard.Contracts.Collection.V1;
 using MediatR;
 using Player.Domain.Entities;
 using Player.Domain.Enums;
@@ -16,7 +13,6 @@ public sealed class CreateSoloLobbyCommandHandler(IGameSessionRepository reposit
     : IRequestHandler<CreateSoloLobbyCommand, GameSessionSnapshot>
 {
     private const string Scope = "game-session.create-solo-lobby";
-    private const string ParticipantJoinedEventType = "player.game-session-participant-joined";
 
     public async Task<GameSessionSnapshot> Handle(
         CreateSoloLobbyCommand request,
@@ -67,12 +63,15 @@ public sealed class CreateSoloLobbyCommandHandler(IGameSessionRepository reposit
         );
         if (openSessionId is not null)
             throw new HeroAlreadyInSessionException(hero.Id, openSessionId.Value);
+        await LobbyRules.EnsureNotSearchingAsync(repository, hero.Id, cancellationToken);
 
         DateTimeOffset now = clock.UtcNow;
         var session = new GameSession
         {
             Id = Guid.NewGuid(),
             CreatorPlayerId = request.PlayerId,
+            OwnerPlayerId = request.PlayerId,
+            InviteCode = InviteCode.New(),
             Status = GameSessionStatus.None,
             CreatedAt = now,
             Mode = "Solo",
@@ -108,53 +107,17 @@ public sealed class CreateSoloLobbyCommandHandler(IGameSessionRepository reposit
                 ExpiresAt = now.AddDays(1),
             }
         );
-        repository.AddOutboxMessage(CreateParticipantJoinedMessage(session, transition, request));
+        repository.AddOutboxMessage(
+            LobbyEventMessages.Joined(
+                session,
+                transition,
+                request.PlayerId,
+                request.HeroId,
+                isCreator: true,
+                request.IdempotencyKey
+            )
+        );
         return GameSessionSnapshot.From(session);
-    }
-
-    private static OutboxMessage CreateParticipantJoinedMessage(
-        GameSession session,
-        GameSessionTransition transition,
-        CreateSoloLobbyCommand request
-    )
-    {
-        Guid messageId = Guid.NewGuid();
-        var envelope = new GameEventEnvelope
-        {
-            EnvelopeVersion = 1,
-            MessageId = messageId.ToString("D"),
-            TransactionId = transition.Id.ToString("D"),
-            ProducerSquad = ProducerSquad.Player,
-            EventType = ParticipantJoinedEventType,
-            EventVersion = 1,
-            OccurredAt = Timestamp.FromDateTimeOffset(transition.OccurredAt),
-            CorrelationId = session.Id.ToString("D"),
-            CausationId = request.IdempotencyKey.ToString("D"),
-            ParticipantJoined = new ParticipantJoined
-            {
-                GameSessionId = session.Id.ToString("D"),
-                Actor = new Actor
-                {
-                    PlayerId = request.PlayerId.ToString("D"),
-                    HeroId = request.HeroId.ToString("D"),
-                },
-                IsCreator = true,
-            },
-        };
-        IReadOnlyList<string> errors = GameEventContract.Validate(envelope);
-        if (errors.Count != 0)
-        {
-            throw new InvalidOperationException(string.Join(" ", errors));
-        }
-
-        return new OutboxMessage
-        {
-            MessageId = messageId,
-            TransactionId = transition.Id,
-            RoutingKey = $"{envelope.EventType}.v{envelope.EventVersion}",
-            OccurredAt = transition.OccurredAt,
-            Body = envelope.ToByteArray(),
-        };
     }
 
     private static string? NormalizeSeed(string? seed) =>

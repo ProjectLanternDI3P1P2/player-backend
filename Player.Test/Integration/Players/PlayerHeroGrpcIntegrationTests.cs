@@ -28,6 +28,7 @@ public sealed class PlayerHeroGrpcIntegrationTests(PlayerEndpointFixture fixture
                 {
                     Id = Guid.NewGuid(),
                     CreatorPlayerId = player,
+                    OwnerPlayerId = player,
                     DungeonRunId = run,
                     Mode = "Solo",
                     CreatedAt = DateTimeOffset.UtcNow,
