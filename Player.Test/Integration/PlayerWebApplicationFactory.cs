@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using Player.Application.Features.MatchmakingUseCase;
 using Player.Application.Features.PlayerUseCase.DeleteAccount;
 using Player.Application.Ports;
 using Player.Infrastructure.Persistence;
@@ -34,6 +35,8 @@ public sealed class PlayerWebApplicationFactory(
                 {
                     ["ConnectionStrings:DefaultConnection"] = connectionString,
                     ["RabbitMq:Enabled"] = "false",
+                    // The tests run the passes themselves, one at a time.
+                    ["Matchmaking:Enabled"] = "false",
                     ["Cors:AllowedOrigins:0"] = "http://localhost:3000",
                     ["KeycloakAccountDeletion:BaseAddress"] = "http://keycloak.test",
                     ["KeycloakAccountDeletion:ClientSecret"] = "test-only",
@@ -49,6 +52,9 @@ public sealed class PlayerWebApplicationFactory(
                 Options.Create(new DatabaseOptions { DefaultConnection = connectionString })
             );
             services.AddDbContext<PlayerDbContext>(options => options.UseNpgsql(connectionString));
+            // No Leaderboard in these tests: the rank is the dungeon level.
+            services.RemoveAll<IHeroRankProvider>();
+            services.AddScoped<IHeroRankProvider, DungeonLevelHeroRankProvider>();
             services.RemoveAll<IDungeonClient>();
             services.AddSingleton<IDungeonClient>(new DelegatingDungeonClient(() => dungeonClient));
             services

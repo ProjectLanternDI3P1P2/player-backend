@@ -54,6 +54,11 @@ namespace Player.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ended_at");
 
+                    b.Property<string>("InviteCode")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("invite_code");
+
                     b.Property<DateTimeOffset?>("LastActiveAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_active_at");
@@ -67,6 +72,10 @@ namespace Player.Infrastructure.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("mode");
+
+                    b.Property<Guid>("OwnerPlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_player_id");
 
                     b.Property<bool>("ProgressionRecorded")
                         .HasColumnType("boolean")
@@ -90,6 +99,10 @@ namespace Player.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CreatorPlayerId");
+
+                    b.HasIndex("InviteCode")
+                        .IsUnique()
+                        .HasFilter("invite_code IS NOT NULL");
 
                     b.HasIndex("MatchmakingGroupId")
                         .IsUnique();
@@ -118,6 +131,10 @@ namespace Player.Infrastructure.Migrations
                     b.Property<Guid?>("DungeonRunId")
                         .HasColumnType("uuid")
                         .HasColumnName("dungeon_run_id");
+
+                    b.Property<bool>("IsReady")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_ready");
 
                     b.Property<DateTimeOffset>("JoinedAt")
                         .HasColumnType("timestamp with time zone")
@@ -450,6 +467,10 @@ namespace Player.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("player_id");
 
+                    b.Property<int>("RankAtEntry")
+                        .HasColumnType("integer")
+                        .HasColumnName("rank_at_entry");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -460,9 +481,15 @@ namespace Player.Infrastructure.Migrations
 
                     b.HasIndex("GroupId");
 
-                    b.HasIndex("HeroId");
+                    b.HasIndex("HeroId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_matchmaking_queue_entry_hero_waiting")
+                        .HasFilter("status = 'Waiting'");
 
-                    b.HasIndex("PlayerId");
+                    b.HasIndex("PlayerId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_matchmaking_queue_entry_player_waiting")
+                        .HasFilter("status = 'Waiting'");
 
                     b.ToTable("matchmaking_queue_entry", (string)null);
                 });

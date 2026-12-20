@@ -4,6 +4,7 @@ using MediatR;
 using Player.Application.Ports;
 using Player.Domain.Entities;
 using Player.Domain.Enums;
+using Player.Domain.Exceptions;
 using Player.Domain.Repositories;
 using Player.Domain.Services;
 
@@ -30,7 +31,7 @@ public sealed class StartSessionCommandHandler(
             request.SessionId,
             Scope,
             fingerprint,
-            "Only the lobby creator can start this session.",
+            "Only the lobby owner can start this session.",
             "This session is no longer ready to start.",
             cancellationToken
         );
@@ -39,6 +40,8 @@ public sealed class StartSessionCommandHandler(
         GameSession session = preparation.Lobby!;
 
         GameSessionMember[] roster = session.Members.Where(member => member.IsPresent).ToArray();
+        if (roster.Any(member => member.Hero.PlayerId != session.OwnerPlayerId && !member.IsReady))
+            throw new ConflictException("Every member must be ready.");
         int dungeonLevel = MatchmakingGroup.GetDungeonLevel(roster);
         DungeonParticipant[] participants = roster
             .Select(member => new DungeonParticipant(member.HeroId, member.Hero.PlayerId))
@@ -52,7 +55,8 @@ public sealed class StartSessionCommandHandler(
                     CommandId: request.IdempotencyKey,
                     SessionId: session.Id,
                     RequestedByPlayerId: request.PlayerId,
-                    CreatorPlayerId: session.CreatorPlayerId,
+                    // Dungeon knows one authority: whoever owns the lobby when it starts.
+                    CreatorPlayerId: session.OwnerPlayerId,
                     Participants: participants,
                     DungeonLevel: dungeonLevel,
                     Seed: session.DungeonSeed
@@ -77,6 +81,7 @@ public sealed class StartSessionCommandHandler(
             member.DungeonLevelAtStart = member.Hero.DungeonLevel;
         }
         session.DungeonSeed = run.Seed;
+        session.Mode = roster.Length > 1 ? "Party" : "Solo";
         session.StartedAt = now;
         GameSessionTransitions.Apply(
             repository,

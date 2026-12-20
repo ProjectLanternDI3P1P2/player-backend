@@ -27,19 +27,16 @@ public sealed class ChangeSessionHeroCommandHandler(IGameSessionRepository repos
             request.SessionId,
             Scope,
             fingerprint,
-            "Only the lobby creator can change the solo hero.",
+            "You are not in this lobby.",
             "The roster is locked after the run starts.",
-            cancellationToken
+            cancellationToken,
+            ownerOnly: false
         );
         if (preparation.ExistingSnapshot is not null)
             return preparation.ExistingSnapshot;
         GameSession session = preparation.Lobby!;
 
-        GameSessionMember? currentMember = session.Members.SingleOrDefault(member =>
-            member.MemberStatus == GameSessionMemberStatus.Active
-        );
-        if (currentMember is null)
-            throw new ConflictException("The lobby has no active hero.");
+        GameSessionMember currentMember = LobbyRules.PresentMemberOf(session, request.PlayerId)!;
 
         Hero? hero = await repository.GetActiveHeroForUpdateAsync(
             request.HeroId,
@@ -56,6 +53,13 @@ public sealed class ChangeSessionHeroCommandHandler(IGameSessionRepository repos
             );
             if (openSessionId is not null)
                 throw new HeroAlreadyInSessionException(hero.Id, openSessionId.Value);
+            await LobbyRules.EnsureNotSearchingAsync(repository, hero.Id, cancellationToken);
+            LobbyRules.EnsureCompatibleLevels(
+                session
+                    .Members.Where(member => member.IsPresent && member != currentMember)
+                    .Select(member => member.Hero)
+                    .Append(hero)
+            );
         }
 
         DateTimeOffset now = clock.UtcNow;
@@ -70,7 +74,8 @@ public sealed class ChangeSessionHeroCommandHandler(IGameSessionRepository repos
                 GameSession = session,
                 Hero = hero,
                 MemberStatus = GameSessionMemberStatus.Active,
-                JoinedAt = now,
+                // Changing hero is not leaving: the seniority, which decides who inherits the lobby, stays.
+                JoinedAt = currentMember.JoinedAt,
             };
             session.Members.Add(replacement);
             repository.AddMember(replacement);

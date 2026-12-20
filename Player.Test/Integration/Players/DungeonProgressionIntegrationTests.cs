@@ -39,7 +39,7 @@ public sealed class DungeonProgressionIntegrationTests(PlayerEndpointFixture fix
                     It.Is<DungeonRunStart>(start =>
                         start.SessionId == session.Id
                         && start.RequestedByPlayerId == session.CreatorPlayerId
-                        && start.CreatorPlayerId == session.CreatorPlayerId
+                        && start.CreatorPlayerId == session.OwnerPlayerId
                         && start.Participants.Count == 2
                         && start.DungeonLevel == 5
                         && start.Seed == null
@@ -258,10 +258,12 @@ public sealed class DungeonProgressionIntegrationTests(PlayerEndpointFixture fix
                     HeroId = hero.Id,
                     Hero = hero,
                     MemberStatus = GameSessionMemberStatus.Active,
+                    IsReady = true,
                 }
             );
         }
         session.CreatorPlayerId = session.Members.First().Hero.PlayerId;
+        session.OwnerPlayerId = session.CreatorPlayerId;
         await fixture.SeedAsync(database =>
         {
             database.GameSessions.Add(session);

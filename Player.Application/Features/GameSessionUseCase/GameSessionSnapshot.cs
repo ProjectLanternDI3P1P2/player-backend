@@ -1,4 +1,5 @@
 using Player.Domain.Entities;
+using Player.Domain.Enums;
 
 namespace Player.Application.Features.GameSessionUseCase;
 
@@ -21,7 +22,10 @@ public sealed record GameSessionSnapshot(
     DateTimeOffset? LastActiveAt,
     DateTimeOffset? EndedAt,
     bool AlreadyExists,
-    int? DungeonLevel = null
+    int? DungeonLevel = null,
+    Guid OwnerPlayerId = default,
+    string? InviteCode = null,
+    int MaxMembers = GameSession.MaxMembers
 )
 {
     public static GameSessionSnapshot From(GameSession session, bool alreadyExists = false) =>
@@ -30,7 +34,11 @@ public sealed record GameSessionSnapshot(
             session.CreatorPlayerId,
             session.Status.ToString(),
             session.Mode,
-            session.Members.Select(member => SessionHero.From(member.Hero)).ToArray(),
+            // An open session lists who is there; a closed one keeps everyone it ever held.
+            session
+                .Members.Where(member => member.IsPresent || session.Status.IsTerminal())
+                .Select(member => SessionHero.From(member, session.OwnerPlayerId))
+                .ToArray(),
             session.DungeonRunId,
             session.DungeonSeed,
             session.TerminationReason,
@@ -39,7 +47,9 @@ public sealed record GameSessionSnapshot(
             session.LastActiveAt,
             session.EndedAt,
             alreadyExists,
-            session.DungeonLevel
+            session.DungeonLevel,
+            session.OwnerPlayerId,
+            session.InviteCode
         );
 }
 
@@ -48,9 +58,21 @@ public sealed record SessionHero(
     string Name,
     string ClassCode,
     int Level,
-    int DungeonLevel = 1
+    int DungeonLevel = 1,
+    Guid PlayerId = default,
+    bool IsOwner = false,
+    bool IsReady = false
 )
 {
-    public static SessionHero From(Hero hero) =>
-        new(hero.Id, hero.Name, hero.ClassCode, hero.Level, hero.DungeonLevel);
+    public static SessionHero From(GameSessionMember member, Guid ownerPlayerId) =>
+        new(
+            member.Hero.Id,
+            member.Hero.Name,
+            member.Hero.ClassCode,
+            member.Hero.Level,
+            member.Hero.DungeonLevel,
+            member.Hero.PlayerId,
+            member.Hero.PlayerId == ownerPlayerId,
+            member.IsReady
+        );
 }

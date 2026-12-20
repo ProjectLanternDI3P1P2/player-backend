@@ -37,8 +37,8 @@ public sealed class AbandonSessionCommandHandler(
             request.SessionId,
             cancellationToken
         ) ?? throw new KeyNotFoundException($"Session '{request.SessionId}' was not found.");
-        if (session.CreatorPlayerId != request.PlayerId)
-            throw new ConflictException("Only the session creator can abandon this run.");
+        if (session.OwnerPlayerId != request.PlayerId)
+            throw new ConflictException("Only the session owner can abandon this run.");
         if (session.Status.IsTerminal())
             return GameSessionSnapshot.From(session);
         if (

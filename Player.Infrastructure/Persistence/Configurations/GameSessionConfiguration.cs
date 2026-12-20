@@ -11,6 +11,8 @@ public sealed class GameSessionConfiguration : IEntityTypeConfiguration<GameSess
         builder.ToTable("game_session");
         builder.Property(x => x.Id).HasColumnName("id");
         builder.Property(x => x.CreatorPlayerId).HasColumnName("creator_player_id");
+        builder.Property(x => x.OwnerPlayerId).HasColumnName("owner_player_id");
+        builder.Property(x => x.InviteCode).HasColumnName("invite_code").HasMaxLength(16);
         builder.Property(x => x.MatchmakingGroupId).HasColumnName("matchmaking_group_id");
         builder
             .Property(x => x.Status)
@@ -32,6 +34,7 @@ public sealed class GameSessionConfiguration : IEntityTypeConfiguration<GameSess
         builder.Property(x => x.EndedAt).HasColumnName("ended_at");
         builder.HasIndex(x => x.MatchmakingGroupId).IsUnique();
         builder.HasIndex(x => x.CreatorPlayerId);
+        builder.HasIndex(x => x.InviteCode).IsUnique().HasFilter("invite_code IS NOT NULL");
         builder
             .HasOne(x => x.MatchmakingGroup)
             .WithOne(x => x.GameSession)
