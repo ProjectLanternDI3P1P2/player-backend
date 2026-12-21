@@ -21,7 +21,7 @@ public sealed class CreateHeroCommandHandler(IHeroRepository repository, IClock 
         CancellationToken cancellationToken
     )
     {
-        string name = NormalizeName(request.Name);
+        string name = HeroName.Normalize(request.Name);
         string classCode = request.ClassCode.Trim().ToLowerInvariant();
         HeroAppearance appearance = NormalizeAppearance(request.Appearance);
         string fingerprint = CreateFingerprint(name, classCode, appearance);
@@ -71,9 +71,16 @@ public sealed class CreateHeroCommandHandler(IHeroRepository repository, IClock 
             throw new ConflictException("A player cannot own more than 10 active heroes.");
         }
 
-        if (await repository.HeroNameExistsAsync(request.PlayerId, name, cancellationToken))
+        if (
+            await repository.HeroNameExistsAsync(
+                request.PlayerId,
+                name,
+                exceptHeroId: null,
+                cancellationToken
+            )
+        )
         {
-            throw new BadRequestException("A hero with this name already exists for this player.");
+            throw new BadRequestException(HeroName.AlreadyTakenMessage);
         }
 
         HeroClass? heroClass = await repository.GetHeroClassAsync(classCode, cancellationToken);
@@ -184,25 +191,6 @@ public sealed class CreateHeroCommandHandler(IHeroRepository repository, IClock 
             HeroAppearance.From(hero),
             hero.DungeonLevel
         );
-
-    private static string NormalizeName(string name)
-    {
-        string normalized = name.Trim();
-        if (
-            normalized.Length is < 3 or > 24
-            || !char.IsLetter(normalized[0])
-            || normalized.Any(character =>
-                !char.IsLetter(character) && character is not (' ' or '-' or '\'')
-            )
-        )
-        {
-            throw new BadRequestException(
-                "Hero name must contain 3 to 24 letters and may include spaces, hyphens, or apostrophes."
-            );
-        }
-
-        return normalized;
-    }
 
     private static HeroAppearance NormalizeAppearance(HeroAppearance? appearance)
     {

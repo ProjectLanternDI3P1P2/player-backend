@@ -9,14 +9,7 @@ public sealed class CreateHeroCommandValidator : AbstractValidator<CreateHeroCom
     {
         RuleFor(x => x.PlayerId).NotEmpty();
         RuleFor(x => x.IdempotencyKey).NotEmpty();
-        RuleFor(x => x.Name)
-            .Cascade(CascadeMode.Stop)
-            .NotEmpty()
-            .WithMessage("Hero name is required.")
-            .Must(IsValidHeroName)
-            .WithMessage(
-                "Hero name must contain 3 to 24 letters and may include spaces, hyphens, or apostrophes."
-            );
+        RuleFor(x => x.Name).MustBeHeroName();
         RuleFor(x => x.ClassCode)
             .Cascade(CascadeMode.Stop)
             .NotEmpty()
@@ -55,16 +48,6 @@ public sealed class CreateHeroCommandValidator : AbstractValidator<CreateHeroCom
                     );
             }
         );
-    }
-
-    private static bool IsValidHeroName(string name)
-    {
-        string normalized = name.Trim();
-        return normalized.Length is >= 3 and <= 24
-            && char.IsLetter(normalized[0])
-            && normalized.All(character =>
-                char.IsLetter(character) || character is ' ' or '-' or '\''
-            );
     }
 
     private static bool IsSupportedClassCode(string classCode) =>

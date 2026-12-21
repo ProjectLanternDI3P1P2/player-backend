@@ -8,6 +8,7 @@ using Player.Application.Features.HeroUseCase.DeleteHero;
 using Player.Application.Features.HeroUseCase.DeselectHero;
 using Player.Application.Features.HeroUseCase.GetHeroSheet;
 using Player.Application.Features.HeroUseCase.ListHeroes;
+using Player.Application.Features.HeroUseCase.RenameHero;
 using Player.Application.Features.HeroUseCase.SelectHero;
 using Player.Domain.Entities;
 using Player.Presentation.Authentication;
@@ -75,6 +76,21 @@ public sealed class HeroesController(
         return result.AlreadyExists
             ? Ok(result)
             : Created($"/api/player/v1/me/heroes/{result.Id}", result);
+    }
+
+    [HttpPut("{heroId:guid}/name")]
+    public async Task<IActionResult> RenameAsync(
+        Guid heroId,
+        RenameHeroRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        Guid currentPlayerId = await ResolvePlayerIdAsync(cancellationToken);
+        await sender.Send(
+            new RenameHeroCommand(currentPlayerId, heroId, request.Name),
+            cancellationToken
+        );
+        return NoContent();
     }
 
     [HttpPut("{heroId:guid}/selection")]
