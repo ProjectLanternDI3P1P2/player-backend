@@ -30,7 +30,8 @@ COPY --from=leaderboard-package /local-packages /local-packages
 COPY --from=reward-package /local-packages /local-packages
 RUN dotnet restore Player.Presentation.slnx
 COPY . .
-RUN dotnet publish Player.Presentation/Player.Presentation.csproj --configuration Release --output /app/publish --no-restore
+RUN dotnet publish Player.Presentation/Player.Presentation.csproj \
+    --configuration Release --output /app/publish --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
