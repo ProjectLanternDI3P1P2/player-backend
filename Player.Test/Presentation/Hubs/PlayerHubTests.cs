@@ -24,10 +24,7 @@ public sealed class PlayerHubTests
             """{"commandId":"8dd2687e-1e1e-4872-a7a2-df9d27fd4e72","playerId":"me","heroId":"c2fb33cc-5da3-4b94-a756-d910a4ccde98"}""";
 
         Action deserialize = () =>
-            JsonSerializer.Deserialize<CreateSoloLobbyRequest>(
-                payload,
-                new JsonSerializerOptions(JsonSerializerDefaults.Web)
-            );
+            JsonSerializer.Deserialize<CreateSoloLobbyRequest>(payload, JsonSerializerOptions.Web);
 
         deserialize.Should().NotThrow();
     }
