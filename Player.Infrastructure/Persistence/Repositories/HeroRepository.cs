@@ -145,11 +145,15 @@ public sealed class HeroRepository(PlayerDbContext dbContext) : IHeroRepository
         Guid playerId,
         string name,
         CancellationToken cancellationToken
-    ) =>
-        dbContext.Heroes.AnyAsync(
-            x => x.PlayerId == playerId && !x.IsDeleted && x.Name.ToUpper() == name.ToUpper(),
+    )
+    {
+        // EF Core cannot translate string.Equals with a StringComparison: compare upper-case names.
+        string upperName = name.ToUpper();
+        return dbContext.Heroes.AnyAsync(
+            x => x.PlayerId == playerId && !x.IsDeleted && x.Name.ToUpper() == upperName,
             cancellationToken
         );
+    }
 
     public void AddHero(Hero hero) => dbContext.Heroes.Add(hero);
 
