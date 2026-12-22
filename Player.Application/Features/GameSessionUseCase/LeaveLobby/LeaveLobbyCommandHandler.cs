@@ -19,13 +19,15 @@ public sealed class LeaveLobbyCommandHandler(IGameSessionRepository repository, 
         string fingerprint = LobbyRules.Fingerprint(request.SessionId.ToString("N"));
         LobbyCommandPreparation preparation = await LobbyCommandPreparation.CreateAsync(
             repository,
-            request.IdempotencyKey,
-            request.PlayerId,
-            request.SessionId,
-            Scope,
-            fingerprint,
-            "You are not in this lobby.",
-            "The roster is locked after the run starts: abandon the run instead.",
+            new LobbyCommandRequest(
+                request.IdempotencyKey,
+                request.PlayerId,
+                request.SessionId,
+                Scope,
+                fingerprint,
+                "You are not in this lobby.",
+                "The roster is locked after the run starts: abandon the run instead."
+            ),
             cancellationToken,
             ownerOnly: false
         );
