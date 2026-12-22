@@ -40,10 +40,10 @@ public sealed class AccountController(
             );
         }
 
-        await sender.Send(new DeleteAccountCommand(subject!), cancellationToken);
+        await sender.Send(new DeleteAccountCommand(subject), cancellationToken);
         try
         {
-            await identityDeletion.CompleteAsync(subject!, cancellationToken);
+            await identityDeletion.CompleteAsync(subject, cancellationToken);
         }
         catch (Exception exception)
             when (exception is HttpRequestException or TaskCanceledException
