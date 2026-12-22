@@ -12,6 +12,8 @@ namespace Player.Test.Features.HeroUseCase;
 
 public sealed class CreateHeroCommandHandlerTests
 {
+    private static readonly string[] FirstMageSkill = ["mage-bolt"];
+
     [Fact]
     public async Task Handle_ValidMage_CreatesLevelOneHeroWithItsFirstSkillAndHealth()
     {
@@ -33,7 +35,7 @@ public sealed class CreateHeroCommandHandlerTests
                     ClassCode = "mage",
                     Level = 1,
                     MaximumHealth = 99,
-                    UnlockedSkillCodes = new[] { "mage-bolt" },
+                    UnlockedSkillCodes = FirstMageSkill,
                     AlreadyExists = false,
                 }
             );
