@@ -219,6 +219,13 @@ public sealed class MatchmakingHandlersTests
             .. _outbox.Select(message => GameEventEnvelope.Parser.ParseFrom(message.Body)),
         ];
         envelopes.Should().OnlyContain(envelope => GameEventContract.Validate(envelope).Count == 0);
+        envelopes.Select(e => e.MessageId).Should().OnlyHaveUniqueItems();
+        envelopes.Select(e => e.TransactionId).Distinct().Should().ContainSingle();
+        envelopes
+            .Select(e => e.ParticipantJoined.GameSessionId)
+            .Distinct()
+            .Should()
+            .ContainSingle();
         envelopes.Count(envelope => envelope.ParticipantJoined.IsCreator).Should().Be(1);
         envelopes
             .Select(envelope => envelope.ParticipantJoined.Actor.PlayerId)

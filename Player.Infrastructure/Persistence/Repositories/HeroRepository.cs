@@ -46,7 +46,11 @@ public sealed class HeroRepository(PlayerDbContext dbContext) : IHeroRepository
             })
             .Select(row => new HeroRankingProfile(
                 row.Hero.Id,
-                row.Hero.Name,
+                // A rebuild can read a historical hero after the owner has lost visibility.
+                // Apply the same decision to all display fields, even on older rows.
+                row.Visible
+                    ? row.Hero.Name
+                    : DeletedAccount.AnonymousHeroName,
                 row.Hero.ClassCode,
                 row.Visible ? row.Hero.Player.DisplayName : null,
                 row.Visible ? row.Hero.Player.PublicHandle : null

@@ -273,6 +273,32 @@ public sealed class LobbyCommandsTests
     }
 
     [Fact]
+    public async Task Join_ReturningWithTheSameHero_EmitsTwoDistinctEntryFacts()
+    {
+        var hero = HeroOf(_thirdId);
+        await Join(hero, "K7M2QX");
+        await Leave(_thirdId);
+        await Join(hero, "K7M2QX");
+
+        var entries = _outbox
+            .Where(m => m.RoutingKey == "player.game-session-participant-joined.v1")
+            .Select(m => GameEventEnvelope.Parser.ParseFrom(m.Body))
+            .ToList();
+        entries.Should().HaveCount(2);
+        entries.Select(e => e.MessageId).Should().OnlyHaveUniqueItems();
+        entries.Select(e => e.TransactionId).Should().OnlyHaveUniqueItems();
+        foreach (var entry in entries)
+        {
+            GameEventContract.Validate(entry).Should().BeEmpty();
+            entry.OccurredAt.ToDateTimeOffset().Should().Be(Now);
+            entry.ParticipantJoined.GameSessionId.Should().Be(_lobby.Id.ToString("D"));
+            entry.ParticipantJoined.Actor.PlayerId.Should().Be(_thirdId.ToString("D"));
+            entry.ParticipantJoined.Actor.HeroId.Should().Be(hero.Id.ToString("D"));
+            entry.ParticipantJoined.IsCreator.Should().BeFalse();
+        }
+    }
+
+    [Fact]
     public async Task Join_ReplayedCommand_ReturnsTheSameLobbyAndAddsNothing()
     {
         Hero hero = HeroOf(_thirdId);

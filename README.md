@@ -179,6 +179,26 @@ confirmation. Retries reuse the same bytes and message ID. The event stays in
 the outbox while RabbitMQ is disabled or the publication fails. To collect these
 events, bind Leaderboard's consumer on the same broker to the event's routing key.
 
+### Statistics foundation
+
+The same join contract covers the creator, invitees and matchmaking. Preserve
+`occurred_at`, `game_session_id`, both actor IDs, the creator flag and the
+transition ID. A match shares one transition across all its members, each
+with a distinct message ID. A player leaving and rejoining with the same hero
+produces a fresh transition and message ID even if the membership row is reused.
+Changing the selected hero keeps the original join time. Derive lobby wait by
+player and session, then attribute it to the hero at run start. Equal timestamps
+alone cannot prove the order of two transitions.
+
+For current display data, `POST /internal/hero-ranking-profiles` accepts
+1–100 hero IDs. Deduplicate IDs before splitting a batch. Deleting a hero on
+an active account removes its profile from this lookup. Account deletion
+preserves historical hero IDs and class codes under an anonymous label with
+no owner name or handle. Keep these display fields out of historical facts.
+The public profile returns 404 for an anonymized account. Its active hero
+list can be empty, and `completedSessionCount` counts distinct sessions with
+status `Completed`, including those played with a hero since deleted.
+
 ## Branching flow
 
 ```text
