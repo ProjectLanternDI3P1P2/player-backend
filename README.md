@@ -65,23 +65,22 @@ Anonymous public profile lookups remain read-only.
 
 ## Internal gRPC contract
 
-`Player.Contracts` owns the versioned `player_v1.proto` contract and the
-generated C# gRPC types. It is referenced locally by the server projects; it never
-pulls this service's Domain or Application types into the wire contract.
+`Player.Contracts` owns [player_hero_v1.proto](Player.Contracts/Protos/player_hero_v1.proto)
+and the generated C# types for `PlayerHeroService` and `PlayerIdentityService`.
+Player also implements `RewardPlayerService` from `Reward.Contracts` for ownership
+and run participation checks.
 
-The template exposes `PlayerService/GetPlayer` on its internal gRPC endpoint.
 The REST API remains the client-facing interface. Locally, gRPC listens on
 `http://localhost:8081`; Docker binds it only to loopback. In Kubernetes, expose
 that port through an internal-only Service, never through the ingress.
 
-Concrete gRPC service implementations in `Presentation/Grpc/Services` are mapped
+Concrete gRPC service implementations in [Player.Presentation/Grpc/Services](Player.Presentation/Grpc/Services) are mapped
 automatically at startup. A new service only needs to inherit from its generated
 contract base class; no additional `MapGrpcService<T>()` call is needed.
 
-`Infrastructure/Grpc/Clients/PlayerGrpcClient` shows the consumer-side pattern.
-Handlers depend on the `Application/Ports/IPlayerClient` port and its application
-model, never on Protobuf or gRPC types. The adapter uses the generated typed client,
-maps its response, and applies the configurable `Grpc:Player:TimeoutSeconds` deadline.
+The [client adapters](Player.Infrastructure/Grpc/Clients) use the generated
+types from `Dungeon.Contracts` and `Leaderboard.Contracts`. Their deadlines are
+configured by `Grpc:Dungeon:TimeoutSeconds` and `Grpc:Leaderboard:TimeoutSeconds`.
 
 `Player.Contracts` has an independent release line. A change outside
 `Player.Contracts/` never releases the package. When a contract release is made,
@@ -204,21 +203,23 @@ status `Completed`, including those played with a hero since deleted.
 Apply `TrackPlayerStatistics` before updating the service. Provision Leaderboard's
 queue for the four `player.events` routes below and deploy its reader before
 publishing progress. Upgrade Dungeon first to capture the full starting roster.
-The [additive fields](Player.Application/Statistics/player_statistics_v1.proto)
-extend the released contracts without changing their field numbers. Replace
-the local fields with the generated types once both packages include them.
+Player uses the generated `Leaderboard.Contracts` event types. The
+[statistics producer](Player.Application/Statistics/StatisticsMessages.cs)
+validates each envelope before adding it to the transactional outbox.
 
 | Routing key | Recorded fact |
 | --- | --- |
 | `player.game-session-participant-joined.v1` | `origin` is `manual` or `matchmaking`. The session's `transition_seq` orders joins and departures. Members of the same matchmaking transition share its sequence. Other transitions can produce gaps. |
 | `player.game-session-participant-left.v1` | `phase` is `lobby` or `run`. Only a confirmed run departure includes `run_id`. The transition ID is `transaction_id`. The envelope time is the effective departure stored by Dungeon, with the time of confirmation as fallback for legacy replies. |
-| `player.hero-created.v1` | Creation and the outbox row commit together. The envelope time is the stored creation time. The message ID is the hero ID. The body contains actor IDs, lowercase class code, a stable class UUID and the initial dungeon level. |
+| `player.hero-created.v1` | Creation and the outbox row commit together. The envelope time is the stored creation time. The message ID is the hero ID. Actor IDs and the lowercase `class_code` identify the hero and class. Live creations include the initial dungeon level. Only historical payloads may contain the legacy `hero_class_id`. |
 | `player.dungeon-progress-recorded.v1` | A run closure with known starting levels records one decision per starting hero. Reasons are `victory`, `defeat`, `not_winner`, `left` and `abandoned`. Ineligible heroes keep the starting level. The envelope time is the effective end or the local confirmation time for a direct abandonment. |
 
 A launch passes the hero and player IDs, class, XP level, personal dungeon
 level and group origin to Dungeon. Join these fields with the actual run
 difficulty in `DungeonRunStarted`. A level 8 hero with dungeon level 3 can
-play a level 5 run (NG+ 4) and advance to dungeon level 4 after a victory.
+play a level 5 run and advance to dungeon level 4 after an eligible victory.
+The party maximum determines run difficulty. The account's NG+ level comes
+from its Player profile.
 
 #### Import existing heroes
 
@@ -232,22 +233,22 @@ The import covers undeleted heroes of the three supported classes whose owners
 have not been anonymized. Only dated creations are emitted. The historical
 initial dungeon level is unknown and omitted. Each imported hero also gets a
 `baseline` at observation time with equal before and after levels, explicit
-`eligible=false` and no run or session. Exclude these observations from run
-and victory totals. The importer skips heroes already recorded at creation.
+`eligible=false` and no run or session. Exclude these observations from
+activity, run and victory totals. The importer skips heroes already recorded at creation.
 
-### Lobby and queue statistics (lot D)
+### Lobby and queue statistics
 
-Deploy the Leaderboard reader for the [context record](Player.Application/Statistics/player_statistics_v1.proto)
-and bind its collection queue to the following routes on `player.events` before
-updating Player. The existing `#` binding covers them. Player writes a Protobuf
-`GameEventEnvelope` with field 39, `context_record.record_json`, in the same
-transaction as the decision. Fields use snake case, UTC timestamps and canonical
-UUIDs. This change uses the existing outbox, with no new migration or backfill.
+Deploy the Leaderboard reader for `GameEventEnvelope.typed_context` (field 41)
+and bind its collection queue to the following routes on `player.events`.
+The existing `#` binding covers them. Apply `PersistRankAvailability` before
+restarting Player. The [context producer](Player.Application/Statistics/ContextMessages.cs)
+writes typed Protobuf records to the outbox in the same transaction as the
+decision. The reader retains support for historical JSON at field 39.
 
 | Routing key | Decision and payload |
 | --- | --- |
 | `player.lobby-closed.v1` | P08 records `game_session_id`, `transition_seq`, `closed_at`, `outcome` and the final `participants` with player and hero IDs. Only `started` includes the `run_id` confirmed by Dungeon. Last departure or hero deletion produces `cancelled`. A `LobbyExpired` decision maps to `expired` if a lobby expiration policy is introduced. |
-| `player.matchmaking-entry-resolved.v1` | P11 records `queue_entry_id`, `player_id`, `hero_id`, `entered_at`, `resolved_at`, `rank_at_entry` and `outcome`. Only `matched` includes `group_id` and `game_session_id`. Track `expired` and `cancelled` separately. The stored matching rank can be zero. |
+| `player.matchmaking-entry-resolved.v1` | P11 records `queue_entry_id`, `player_id`, `hero_id`, `entered_at`, `resolved_at`, `rank_at_entry`, optional `rank_known` and `outcome`. Only `matched` includes `group_id` and `game_session_id`. Track `expired` and `cancelled` separately. |
 | `player.lobby-hero-changed.v1` | P15 records `game_session_id`, `player_id`, `previous_hero_id`, `hero_id`, `changed_at` and `transition_seq` only when the selected hero actually changes. Seniority stays unchanged. |
 
 For the start rate, use distinct P01 sessions with a P08 decision as the
@@ -257,6 +258,11 @@ the lobby open. Keep a single join when a player changes hero and use P15
 to follow the selection. The end of an active run emits no second P08.
 There is currently no automatic lobby timeout. The queue timeout resolves
 a search, independently of any lobby.
+
+The queue uses a percentile from 0 (first) to 100 (last). A fallback value of
+100 also covers unranked heroes and unavailable rankings. Use `rank_known`
+to identify measured percentiles. Older entries lack this flag and retain
+unknown rank availability.
 
 For successful matchmaking wait times, subtract P11 entry from resolution
 for matched tickets only. Each ticket has one message identity across retries.
