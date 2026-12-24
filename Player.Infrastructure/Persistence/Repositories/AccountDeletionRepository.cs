@@ -47,6 +47,9 @@ public sealed class AccountDeletionRepository(PlayerDbContext db) : IAccountDele
             )
             .SingleOrDefaultAsync(token);
 
+    // Serialize account/hero writes and starts, while allowing a worker that
+    // already owns the queue row to finish its foreign-key checks. Deletion
+    // locks that row before checking whether the worker created an open lobby.
     private Task<PlayerEntity?> LockIdentityAsync(
         string subject,
         string marker,
@@ -54,7 +57,7 @@ public sealed class AccountDeletionRepository(PlayerDbContext db) : IAccountDele
     ) =>
         db
             .Players.FromSql(
-                $"SELECT * FROM player WHERE external_user_id IN ({subject}, {marker}) FOR UPDATE"
+                $"SELECT * FROM player WHERE external_user_id IN ({subject}, {marker}) FOR NO KEY UPDATE"
             )
             .SingleOrDefaultAsync(token);
 
@@ -64,7 +67,7 @@ public sealed class AccountDeletionRepository(PlayerDbContext db) : IAccountDele
     ) =>
         await db
             .Heroes.FromSql(
-                $"SELECT * FROM hero WHERE player_id = {playerId} ORDER BY id FOR UPDATE"
+                $"SELECT * FROM hero WHERE player_id = {playerId} ORDER BY id FOR NO KEY UPDATE"
             )
             .ToListAsync(token);
 

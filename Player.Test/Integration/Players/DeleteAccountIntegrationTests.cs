@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Google.Protobuf.WellKnownTypes;
 using Leaderboard.Contracts.Collection.V1;
 using Microsoft.Extensions.DependencyInjection;
 using Player.Application.Features.GameSessionUseCase;
@@ -76,6 +77,82 @@ public sealed class DeleteAccountIntegrationTests(PlayerEndpointFixture fixture)
                 .Select(m => GameEventEnvelope.Parser.ParseFrom(m.Body))
                 .Where(e => e.PlayerAccountDeleted.PlayerId == playerId.ToString("D"));
             GameEventContract.Validate(events.Should().ContainSingle().Which).Should().BeEmpty();
+        });
+    }
+
+    [Fact]
+    public async Task DeletingWhileWaiting_CancelsOnlyThePendingTicketOnceAndRemovesAllQueueRows()
+    {
+        var (playerId, heroId) = await fixture.SeedHeroAsync("private-name");
+        var token = TestContext.Current.CancellationToken;
+        var enteredAt = DateTimeOffset.FromUnixTimeSeconds(
+            DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 10
+        );
+        var pendingId = Guid.NewGuid();
+        var previousId = Guid.NewGuid();
+        await fixture.SeedAsync(db =>
+        {
+            db.MatchmakingQueueEntries.AddRange(
+                new MatchmakingQueueEntry
+                {
+                    Id = pendingId,
+                    PlayerId = playerId,
+                    HeroId = heroId,
+                    Status = MatchmakingQueueStatus.Waiting,
+                    RankAtEntry = 100,
+                    RankKnown = false,
+                    EnteredAt = enteredAt,
+                },
+                new MatchmakingQueueEntry
+                {
+                    Id = previousId,
+                    PlayerId = playerId,
+                    HeroId = heroId,
+                    Status = MatchmakingQueueStatus.Expired,
+                    EnteredAt = enteredAt.AddHours(-1),
+                    LeftAt = enteredAt.AddMinutes(-30),
+                }
+            );
+            return Task.CompletedTask;
+        });
+        fixture.AuthenticateAs(playerId);
+        using var client = fixture.HttpClient;
+        using var deletion = await client.DeleteAsync(Confirmed, token);
+        using var replay = await client.DeleteAsync(Confirmed, token);
+        deletion.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        replay.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        await fixture.AssertAsync(db =>
+        {
+            db.MatchmakingQueueEntries.Any(e => e.PlayerId == playerId).Should().BeFalse();
+            var message = db.OutboxMessages.Single(m =>
+                m.TransactionId == pendingId || m.TransactionId == previousId
+            );
+            message.RoutingKey.Should().Be("player.matchmaking-entry-resolved.v1");
+            var cancellation = GameEventEnvelope.Parser.ParseFrom(message.Body);
+            GameEventContract.Validate(cancellation).Should().BeEmpty();
+            var deletionEvent = db
+                .OutboxMessages.Where(m => m.RoutingKey == "player.account-deleted.v1")
+                .AsEnumerable()
+                .Select(m => GameEventEnvelope.Parser.ParseFrom(m.Body))
+                .Single(e => e.PlayerAccountDeleted.PlayerId == playerId.ToString("D"));
+            cancellation.OccurredAt.Should().Be(deletionEvent.OccurredAt);
+            cancellation
+                .TypedContext.P11.Should()
+                .Be(
+                    new P11Record
+                    {
+                        QueueEntryId = pendingId.ToString("D"),
+                        PlayerId = playerId.ToString("D"),
+                        HeroId = heroId.ToString("D"),
+                        EnteredAt = Timestamp.FromDateTimeOffset(enteredAt),
+                        ResolvedAt = deletionEvent.OccurredAt,
+                        Outcome = "cancelled",
+                        RankAtEntry = 100,
+                        RankKnown = false,
+                    }
+                );
+            cancellation.ToString().Should().NotContain("private-name").And.NotContain("Merlin");
         });
     }
 

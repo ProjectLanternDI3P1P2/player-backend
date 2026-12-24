@@ -262,8 +262,10 @@ For successful matchmaking wait times, subtract P11 entry from resolution
 for matched tickets only. Each ticket has one message identity across retries.
 Matched tickets share the lobby creation transaction with their P01 events.
 Worker and cancellation transactions lock the same queue rows to prevent
-conflicting decisions. Account deletion clears transient queue data under
-its existing deletion policy.
+conflicting decisions. Account deletion records a single ordinary cancellation
+for an outstanding search, then clears all transient tickets in the same
+transaction. The fact uses the usual historical IDs and timing fields and
+contains no display data or deletion reason. Earlier decisions stay final.
 
 P13 remains an optional cache invalidation event. Player has no independent
 hero visibility toggle. Continue to refresh display data through

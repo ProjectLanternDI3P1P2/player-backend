@@ -78,14 +78,21 @@ public static partial class StatisticsMessages
             }
         );
 
+    // Account deletion removes the queue row outright. Leave the tracked row
+    // untouched so EF never attempts an update after the bulk delete.
+    public static OutboxMessage CancelledBeforeErasure(
+        MatchmakingQueueEntry waiting,
+        DateTimeOffset resolvedAt
+    ) =>
+        waiting.Status == MatchmakingQueueStatus.Waiting
+            ? QueueResolution(waiting, resolvedAt, "cancelled", null)
+            : throw new InvalidOperationException("Only a pending search can be cancelled.");
+
     public static OutboxMessage MatchmakingResolved(
         MatchmakingQueueEntry entry,
         GameSessionTransition? formed = null
     )
     {
-        if (entry.LeftAt is not { } resolvedAt || resolvedAt < entry.EnteredAt)
-            throw new InvalidOperationException("A queue resolution must follow entry.");
-
         string outcome = entry.Status switch
         {
             MatchmakingQueueStatus.Matched when formed is not null && entry.GroupId.HasValue =>
@@ -94,6 +101,18 @@ public static partial class StatisticsMessages
             MatchmakingQueueStatus.Cancelled => "cancelled",
             _ => throw new InvalidOperationException("The queue decision is incomplete."),
         };
+        return QueueResolution(entry, entry.LeftAt, outcome, formed);
+    }
+
+    private static OutboxMessage QueueResolution(
+        MatchmakingQueueEntry entry,
+        DateTimeOffset? leftAt,
+        string outcome,
+        GameSessionTransition? formed
+    )
+    {
+        if (leftAt is not { } resolvedAt || resolvedAt < entry.EnteredAt)
+            throw new InvalidOperationException("A queue resolution must follow entry.");
         var resolved = new P11Record
         {
             QueueEntryId = entry.Id.ToString("D"),
