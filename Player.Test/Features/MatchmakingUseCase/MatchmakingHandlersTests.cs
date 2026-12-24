@@ -25,9 +25,13 @@ public sealed class MatchmakingHandlersTests
     private readonly List<MatchmakingQueueEntry> _added = [];
     private readonly List<GameSession> _lobbies = [];
     private readonly List<OutboxMessage> _outbox = [];
+    private readonly List<OutboxMessage> _resolutions = [];
 
     public MatchmakingHandlersTests()
     {
+        _queue
+            .Setup(x => x.AddOutboxMessage(It.IsAny<OutboxMessage>()))
+            .Callback<OutboxMessage>(_resolutions.Add);
         _queue
             .Setup(x => x.Add(It.IsAny<MatchmakingQueueEntry>()))
             .Callback<MatchmakingQueueEntry>(_added.Add);
@@ -132,14 +136,10 @@ public sealed class MatchmakingHandlersTests
     [Fact]
     public async Task Cancel_LeavesTheQueue()
     {
-        Guid player = Guid.NewGuid();
-        var waiting = new MatchmakingQueueEntry
-        {
-            PlayerId = player,
-            Status = MatchmakingQueueStatus.Waiting,
-        };
+        var waiting = Entry(13);
+        Guid player = waiting.PlayerId;
         _queue
-            .Setup(x => x.GetWaitingForPlayerAsync(player, It.IsAny<CancellationToken>()))
+            .Setup(x => x.LockWaitingForCancellationAsync(player, It.IsAny<CancellationToken>()))
             .ReturnsAsync(waiting);
 
         MatchmakingStatus status = await new CancelMatchmakingCommandHandler(
@@ -150,6 +150,16 @@ public sealed class MatchmakingHandlersTests
         status.Searching.Should().BeFalse();
         waiting.Status.Should().Be(MatchmakingQueueStatus.Cancelled);
         waiting.LeftAt.Should().Be(Now);
+        var row = ContextEvents.Read(_resolutions.Single(), "P11", waiting.Id);
+        row.GetProperty("queue_entry_id").GetGuid().Should().Be(waiting.Id);
+        row.GetProperty("outcome").GetString().Should().Be("cancelled");
+        row.GetProperty("resolved_at").GetDateTimeOffset().Should().Be(Now);
+        row.TryGetProperty("game_session_id", out _).Should().BeFalse();
+        row.TryGetProperty("group_id", out _).Should().BeFalse();
+        StatisticsMessages
+            .MatchmakingResolved(waiting)
+            .Body.Should()
+            .Equal(_resolutions.Single().Body);
     }
 
     [Fact]
@@ -161,6 +171,7 @@ public sealed class MatchmakingHandlersTests
         ).Handle(new CancelMatchmakingCommand(Guid.NewGuid()), _token);
 
         status.Searching.Should().BeFalse();
+        _resolutions.Should().BeEmpty();
     }
 
     // ---- form
@@ -215,6 +226,24 @@ public sealed class MatchmakingHandlersTests
 
         await Form();
 
+        _resolutions.Should().HaveCount(4);
+        var lobby = _lobbies.Single();
+        foreach (var resolution in _resolutions)
+        {
+            var row = ContextEvents.Read(resolution, "P11", lobby.Id);
+            var ticket = waiting.Single(entry =>
+                entry.Id == row.GetProperty("queue_entry_id").GetGuid()
+            );
+            row.GetProperty("outcome").GetString().Should().Be("matched");
+            row.GetProperty("game_session_id").GetGuid().Should().Be(lobby.Id);
+            row.GetProperty("group_id").GetGuid().Should().Be(lobby.MatchmakingGroupId!.Value);
+            row.GetProperty("player_id").GetGuid().Should().Be(ticket.PlayerId);
+            row.GetProperty("hero_id").GetGuid().Should().Be(ticket.HeroId);
+            row.GetProperty("entered_at").GetDateTimeOffset().Should().Be(ticket.EnteredAt);
+            row.GetProperty("rank_at_entry").GetInt32().Should().Be(ticket.RankAtEntry);
+            resolution.TransactionId.Should().Be(_outbox[0].TransactionId);
+        }
+        _resolutions.Concat(_outbox).Select(m => m.MessageId).Should().OnlyHaveUniqueItems();
         _outbox.Should().HaveCount(4);
         GameEventEnvelope[] envelopes =
         [
@@ -274,6 +303,13 @@ public sealed class MatchmakingHandlersTests
         IReadOnlyList<FormedMatch> matches = await Form();
 
         stale.Status.Should().Be(MatchmakingQueueStatus.Expired);
+        var expired = ContextEvents.Read(
+            _resolutions.Single(m => m.TransactionId == stale.Id),
+            "P11",
+            stale.Id
+        );
+        expired.GetProperty("outcome").GetString().Should().Be("expired");
+        expired.TryGetProperty("group_id", out _).Should().BeFalse();
         matches.Single().PlayerIds.Should().NotContain(stale.PlayerId);
     }
 
@@ -306,6 +342,21 @@ public sealed class MatchmakingHandlersTests
         await Form();
 
         busy.Status.Should().Be(MatchmakingQueueStatus.Cancelled);
+        var dropped = ContextEvents.Read(_resolutions.Single(), "P11", busy.Id);
+        dropped.GetProperty("outcome").GetString().Should().Be("cancelled");
+    }
+
+    [Theory]
+    [InlineData(MatchmakingQueueStatus.Cancelled, -11)]
+    [InlineData(MatchmakingQueueStatus.Matched, 0)]
+    [InlineData(MatchmakingQueueStatus.Waiting, 0)]
+    public void InvalidOrIncompleteResolutionIsRejected(string state, int offset)
+    {
+        var ticket = Entry(10);
+        ticket.LeftAt = Now.AddSeconds(offset);
+        ticket.Status = state;
+        Action action = () => StatisticsMessages.MatchmakingResolved(ticket);
+        action.Should().Throw<InvalidOperationException>();
     }
 
     // ---- helpers

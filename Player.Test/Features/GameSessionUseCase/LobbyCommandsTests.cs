@@ -393,6 +393,47 @@ public sealed class LobbyCommandsTests
 
         result.State.Should().Be("Abandoned");
         result.FailureReason.Should().Be("LobbyEmpty");
+        _outbox.Should().HaveCount(2);
+        var close = ContextEvents.Read(_outbox.Last(), "P08", _lobby.Id);
+        close.GetProperty("game_session_id").GetGuid().Should().Be(_lobby.Id);
+        close.GetProperty("outcome").GetString().Should().Be("cancelled");
+        close.GetProperty("closed_at").GetDateTimeOffset().Should().Be(Now);
+        close.GetProperty("participants").GetArrayLength().Should().Be(0);
+        close.GetProperty("transition_seq").GetInt64().Should().Be(_lobby.TransitionSequence);
+        close.TryGetProperty("run_id", out _).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("LobbyExpired", "expired")]
+    [InlineData("HeroDeleted", "cancelled")]
+    public void TerminalLobbyDecision_SnapshotsMembersBeforeReleaseAndCannotBeRepeated(
+        string reason,
+        string outcome
+    )
+    {
+        void Close() =>
+            GameSessionTermination.Close(
+                _repository.Object,
+                _lobby,
+                GameSessionStatus.Abandoned,
+                reason,
+                "system",
+                Now
+            );
+        Close();
+        Close();
+        var decision = ContextEvents.Read(_outbox.Single(), "P08", _lobby.Id);
+        decision.GetProperty("outcome").GetString().Should().Be(outcome);
+        decision.GetProperty("participants").GetArrayLength().Should().Be(2);
+        _lobby.Members.Should().OnlyContain(m => !m.IsPresent);
+    }
+
+    [Fact]
+    public void MissingRunCannotCertifyAStart()
+    {
+        var transition = new GameSessionTransition { TargetStatus = GameSessionStatus.Active };
+        Action action = () => StatisticsMessages.LobbyClosed(_lobby, transition);
+        action.Should().Throw<InvalidOperationException>();
     }
 
     [Fact]
@@ -525,6 +566,7 @@ public sealed class LobbyCommandsTests
 
         (await act.Should().ThrowAsync<ConflictException>()).WithMessage("*ready*");
         dungeon.VerifyNoOtherCalls();
+        _outbox.Should().BeEmpty();
     }
 
     [Fact]
@@ -545,6 +587,26 @@ public sealed class LobbyCommandsTests
         sent!.Participants.Select(p => p.PlayerId).Should().BeEquivalentTo([_ownerId, _secondId]);
         sent.RequestedByPlayerId.Should().Be(_ownerId);
         sent.CreatorPlayerId.Should().Be(_ownerId);
+        var close = ContextEvents.Read(_outbox.Single(), "P08", _lobby.Id);
+        close.GetProperty("run_id").GetGuid().Should().Be(result.DungeonRunId!.Value);
+        close.GetProperty("outcome").GetString().Should().Be("started");
+        close
+            .GetProperty("participants")
+            .EnumerateArray()
+            .Select(member =>
+                (member.GetProperty("player_id").GetGuid(), member.GetProperty("hero_id").GetGuid())
+            )
+            .Should()
+            .BeEquivalentTo(result.Members.Select(member => (member.PlayerId, member.Id)));
+        GameSessionTermination.Close(
+            _repository.Object,
+            _lobby,
+            GameSessionStatus.Completed,
+            "Victory",
+            "dungeon",
+            Now.AddHours(1)
+        );
+        _outbox.Should().ContainSingle();
     }
 
     [Fact]
@@ -595,6 +657,19 @@ public sealed class LobbyCommandsTests
         replacement.IsReady.Should().BeFalse();
         replacement.JoinedAt.Should().Be(seniority);
         result.Members.Should().HaveCount(2);
+        var change = ContextEvents.Read(_outbox.Single(), "P15", _lobby.Id);
+        change.GetProperty("game_session_id").GetGuid().Should().Be(_lobby.Id);
+        change.GetProperty("previous_hero_id").GetGuid().Should().Be(member.HeroId);
+        change.GetProperty("hero_id").GetGuid().Should().Be(other.Id);
+        change.GetProperty("player_id").GetGuid().Should().Be(_secondId);
+        change.GetProperty("changed_at").GetDateTimeOffset().Should().Be(Now);
+        change.GetProperty("transition_seq").GetInt64().Should().Be(_lobby.TransitionSequence);
+
+        await handler.Handle(
+            new ChangeSessionHeroCommand(_secondId, _lobby.Id, other.Id, Guid.NewGuid()),
+            _token
+        );
+        _outbox.Should().ContainSingle("selecting the same hero again is a no-op");
     }
 
     [Fact]

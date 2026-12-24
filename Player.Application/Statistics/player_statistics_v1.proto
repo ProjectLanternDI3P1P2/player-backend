@@ -45,3 +45,12 @@ message RunMemberFields {
   optional uint32 dungeon_level_at_start = 4;
   optional uint32 hero_level_at_start = 5;
 }
+
+// Leaderboard collection v1 context record. No synthetic run/hero for an
+// unmatched search or an empty lobby.
+message ContextEnvelope {
+  ContextRecord context_record = 39;
+}
+message ContextRecord {
+  string record_json = 1;
+}

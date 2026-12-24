@@ -9,6 +9,14 @@ public interface IMatchmakingRepository
         CancellationToken cancellationToken
     );
 
+    /// <summary>Serialize cancellation with the transaction assigning a group or expiring a search.</summary>
+    Task<MatchmakingQueueEntry?> LockWaitingForCancellationAsync(
+        Guid playerId,
+        CancellationToken cancellationToken
+    );
+
+    void AddOutboxMessage(OutboxMessage message);
+
     Task<int> GetNewGamePlusLevelAsync(Guid playerId, CancellationToken cancellationToken);
 
     /// <summary>

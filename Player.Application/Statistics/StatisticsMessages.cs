@@ -7,7 +7,7 @@ using Player.Domain.Entities;
 
 namespace Player.Application.Statistics;
 
-public static class StatisticsMessages
+public static partial class StatisticsMessages
 {
     // One identity per fact across retries and historical imports, independent of delivery time.
     private static Guid StableId(string key) =>

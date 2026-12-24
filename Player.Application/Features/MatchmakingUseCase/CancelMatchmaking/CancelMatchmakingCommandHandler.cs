@@ -1,4 +1,5 @@
 using MediatR;
+using Player.Application.Statistics;
 using Player.Domain.Entities;
 using Player.Domain.Repositories;
 using Player.Domain.Services;
@@ -16,7 +17,7 @@ public sealed class CancelMatchmakingCommandHandler(
         CancellationToken cancellationToken
     )
     {
-        MatchmakingQueueEntry? waiting = await matchmaking.GetWaitingForPlayerAsync(
+        MatchmakingQueueEntry? waiting = await matchmaking.LockWaitingForCancellationAsync(
             request.PlayerId,
             cancellationToken
         );
@@ -24,6 +25,7 @@ public sealed class CancelMatchmakingCommandHandler(
         {
             waiting.Status = MatchmakingQueueStatus.Cancelled;
             waiting.LeftAt = clock.UtcNow;
+            matchmaking.AddOutboxMessage(StatisticsMessages.MatchmakingResolved(waiting));
         }
 
         return MatchmakingStatus.Idle;
