@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using MediatR;
+using Player.Application.Statistics;
 using Player.Domain.Entities;
 using Player.Domain.Exceptions;
 using Player.Domain.Repositories;
@@ -120,6 +121,7 @@ public sealed class CreateHeroCommandHandler(IHeroRepository repository, IClock 
             }
         );
         repository.AddHero(hero);
+        repository.AddOutboxMessage(StatisticsMessages.Created(hero, hero.DungeonLevel));
         repository.AddIdempotencyKey(
             new IdempotencyKey
             {

@@ -1,11 +1,13 @@
 using Dungeon.Contracts.V1;
 using FluentAssertions;
+using Google.Protobuf;
 using Grpc.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Moq;
 using Player.Application.Ports;
+using Player.Application.Statistics;
 using Player.Infrastructure.Grpc;
 using Player.Infrastructure.Grpc.Clients;
 using Player.Infrastructure.Grpc.Configuration;
@@ -24,6 +26,7 @@ public sealed class DungeonGrpcClientTests
         Guid firstPlayerId = Guid.NewGuid();
         Guid secondPlayerId = Guid.NewGuid();
         Guid runId = Guid.NewGuid();
+        Guid groupId = Guid.NewGuid();
         const string seed = "A1B2C3D4E5F6G";
         var client = CreateClient(
             CreateCall(
@@ -49,12 +52,25 @@ public sealed class DungeonGrpcClientTests
                     new DungeonParticipant(secondHeroId, secondPlayerId),
                 ],
                 5,
-                seed
+                seed,
+                [
+                    new DungeonHeroSnapshot(secondHeroId, "warrior", 5, 6),
+                    new DungeonHeroSnapshot(firstHeroId, "mage", 3, 8),
+                ],
+                groupId
             ),
             TestContext.Current.CancellationToken
         );
 
         run.Should().Be(new DungeonRun(runId, "A1B2C3D4E5F6G", 5));
+        var wire = (CreateDungeonRunRequest)client.Invocations.Single().Arguments[0]!;
+        var fields = CreateRunFields.Parser.ParseFrom(wire.ToByteArray());
+        fields.Origin.Should().Be("matchmaking");
+        fields.MatchmakingGroupId.Should().Be(groupId.ToString("D"));
+        var hero = RunMemberFields.Parser.ParseFrom(wire.Participants[0].ToByteArray());
+        hero.ClassCode.Should().Be("mage");
+        hero.DungeonLevelAtStart.Should().Be(3);
+        hero.HeroLevelAtStart.Should().Be(8);
         client.Verify(
             service =>
                 service.CreateDungeonRunAsync(
@@ -185,6 +201,44 @@ public sealed class DungeonGrpcClientTests
             .Should()
             .ThrowAsync<HttpRequestException>()
             .WithMessage("Dungeon is unavailable.");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LeaveRunAsync_ReadsOptionalPersistedTime(bool persisted)
+    {
+        var time = DateTimeOffset.UtcNow;
+        var response = new LeaveDungeonRunResponse { Left = true };
+        if (persisted)
+        {
+            var fields = new LeaveRunFields
+            {
+                EffectiveAt = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTimeOffset(time),
+            };
+            response.MergeFrom(fields.ToByteArray());
+        }
+        var client = new Mock<DungeonRunService.DungeonRunServiceClient>(Mock.Of<CallInvoker>());
+        client
+            .Setup(service =>
+                service.LeaveDungeonRunAsync(
+                    It.IsAny<LeaveDungeonRunRequest>(),
+                    It.IsAny<CallOptions>()
+                )
+            )
+            .Returns(CreateCall(Task.FromResult(response)));
+        var gateway = new DungeonGrpcClient(
+            client.Object,
+            Options.Create(new DungeonGrpcClientOptions())
+        );
+
+        var result = await gateway.LeaveRunAsync(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            TestContext.Current.CancellationToken
+        );
+        result.Should().Be(new DungeonDeparture(true, persisted ? time : null));
     }
 
     [Fact]

@@ -46,7 +46,11 @@ public sealed class HeroRepository(PlayerDbContext dbContext) : IHeroRepository
             })
             .Select(row => new HeroRankingProfile(
                 row.Hero.Id,
-                row.Hero.Name,
+                // A rebuild can read a historical hero after the owner has lost visibility.
+                // Apply the same decision to all display fields, even on older rows.
+                row.Visible
+                    ? row.Hero.Name
+                    : DeletedAccount.AnonymousHeroName,
                 row.Hero.ClassCode,
                 row.Visible ? row.Hero.Player.DisplayName : null,
                 row.Visible ? row.Hero.Player.PublicHandle : null
@@ -145,13 +149,21 @@ public sealed class HeroRepository(PlayerDbContext dbContext) : IHeroRepository
         Guid playerId,
         string name,
         CancellationToken cancellationToken
-    ) =>
-        dbContext.Heroes.AnyAsync(
-            x => x.PlayerId == playerId && !x.IsDeleted && x.Name.ToUpper() == name.ToUpper(),
+    )
+    {
+        string upperName = name.ToUpper();
+        // EF Core cannot translate string.Equals with a StringComparison to SQL.
+#pragma warning disable CA1862
+        return dbContext.Heroes.AnyAsync(
+            x => x.PlayerId == playerId && !x.IsDeleted && x.Name.ToUpper() == upperName,
             cancellationToken
         );
+#pragma warning restore CA1862
+    }
 
     public void AddHero(Hero hero) => dbContext.Heroes.Add(hero);
+
+    public void AddOutboxMessage(OutboxMessage message) => dbContext.OutboxMessages.Add(message);
 
     public void AddIdempotencyKey(IdempotencyKey idempotencyKey) =>
         dbContext.IdempotencyKeys.Add(idempotencyKey);

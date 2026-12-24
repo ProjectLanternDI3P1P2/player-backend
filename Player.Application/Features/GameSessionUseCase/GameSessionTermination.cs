@@ -1,3 +1,4 @@
+using Player.Application.Statistics;
 using Player.Domain.Entities;
 using Player.Domain.Enums;
 using Player.Domain.Repositories;
@@ -15,7 +16,8 @@ public static class GameSessionTermination
         IGameSessionRepository repository,
         GameSession session,
         string actor,
-        DateTimeOffset now
+        DateTimeOffset now,
+        DateTimeOffset? effectiveAt = null
     )
     {
         if (!session.ProgressionRecorded && session.DungeonLevel is not null)
@@ -25,7 +27,20 @@ public static class GameSessionTermination
                     member.DungeonRunId == session.DungeonRunId
                 )
             )
+            {
                 member.DungeonLevelAfter = member.DungeonLevelAtStart;
+                if (member.DungeonRunId.HasValue && member.DungeonLevelAtStart is { } level)
+                    repository.AddOutboxMessage(
+                        StatisticsMessages.Progress(
+                            session.Id,
+                            member,
+                            level,
+                            false,
+                            "abandoned",
+                            effectiveAt ?? now
+                        )
+                    );
+            }
             session.ProgressionRecorded = true;
         }
 
@@ -49,7 +64,16 @@ public static class GameSessionTermination
         if (session.EndedAt is not null)
             return;
 
-        GameSessionTransitions.Move(repository, session, terminalStatus, cause, actor, now);
+        GameSessionTransition transition = GameSessionTransitions.Move(
+            repository,
+            session,
+            terminalStatus,
+            cause,
+            actor,
+            now
+        );
+        if (transition.SourceStatus is GameSessionStatus.Lobby or GameSessionStatus.Pending)
+            repository.AddOutboxMessage(StatisticsMessages.LobbyClosed(session, transition));
         session.TerminationReason = cause;
         session.EndedAt = now;
 

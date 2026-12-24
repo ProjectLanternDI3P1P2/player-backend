@@ -82,6 +82,6 @@ public sealed class SignalRCommandExceptionFilterTests
 
     private sealed class TestHub : Hub
     {
-        public Task AnyCommand() => Task.CompletedTask;
+        public static Task AnyCommand() => Task.CompletedTask;
     }
 }

@@ -179,6 +179,97 @@ confirmation. Retries reuse the same bytes and message ID. The event stays in
 the outbox while RabbitMQ is disabled or the publication fails. To collect these
 events, bind Leaderboard's consumer on the same broker to the event's routing key.
 
+### Statistics foundation
+
+The same join contract covers the creator, invitees and matchmaking. Preserve
+`occurred_at`, `game_session_id`, both actor IDs, the creator flag and the
+transition ID. A match shares one transition across all its members, each
+with a distinct message ID. A player leaving and rejoining with the same hero
+produces a fresh transition and message ID even if the membership row is reused.
+Changing the selected hero keeps the original join time. Derive lobby wait by
+player and session, then attribute it to the hero at run start. Equal timestamps
+alone cannot prove the order of two transitions.
+
+For current display data, `POST /internal/hero-ranking-profiles` accepts
+1–100 hero IDs. Deduplicate IDs before splitting a batch. Deleting a hero on
+an active account removes its profile from this lookup. Account deletion
+preserves historical hero IDs and class codes under an anonymous label with
+no owner name or handle. Keep these display fields out of historical facts.
+The public profile returns 404 for an anonymized account. Its active hero
+list can be empty, and `completedSessionCount` counts distinct sessions with
+status `Completed`, including those played with a hero since deleted.
+
+### Ranking and achievements
+
+Apply `TrackPlayerStatistics` before updating the service. Provision Leaderboard's
+queue for the four `player.events` routes below and deploy its reader before
+publishing progress. Upgrade Dungeon first to capture the full starting roster.
+The [additive fields](Player.Application/Statistics/player_statistics_v1.proto)
+extend the released contracts without changing their field numbers. Replace
+the local fields with the generated types once both packages include them.
+
+| Routing key | Recorded fact |
+| --- | --- |
+| `player.game-session-participant-joined.v1` | `origin` is `manual` or `matchmaking`. The session's `transition_seq` orders joins and departures. Members of the same matchmaking transition share its sequence. Other transitions can produce gaps. |
+| `player.game-session-participant-left.v1` | `phase` is `lobby` or `run`. Only a confirmed run departure includes `run_id`. The transition ID is `transaction_id`. The envelope time is the effective departure stored by Dungeon, with the time of confirmation as fallback for legacy replies. |
+| `player.hero-created.v1` | Creation and the outbox row commit together. The envelope time is the stored creation time. The message ID is the hero ID. The body contains actor IDs, lowercase class code, a stable class UUID and the initial dungeon level. |
+| `player.dungeon-progress-recorded.v1` | A run closure with known starting levels records one decision per starting hero. Reasons are `victory`, `defeat`, `not_winner`, `left` and `abandoned`. Ineligible heroes keep the starting level. The envelope time is the effective end or the local confirmation time for a direct abandonment. |
+
+A launch passes the hero and player IDs, class, XP level, personal dungeon
+level and group origin to Dungeon. Join these fields with the actual run
+difficulty in `DungeonRunStarted`. A level 8 hero with dungeon level 3 can
+play a level 5 run (NG+ 4) and advance to dungeon level 4 after a victory.
+
+#### Import existing heroes
+
+Run `dotnet Player.Presentation.dll --backfill-statistics` once from the deployed
+image with the migration job's configuration. The command applies migrations,
+writes the outbox in batches of 250 heroes and exits. Run a single importer.
+The normal publisher sends the pending events. A rerun skips stored messages,
+including published rows. Preserve the outbox history during this operation.
+
+The import covers undeleted heroes of the three supported classes whose owners
+have not been anonymized. Only dated creations are emitted. The historical
+initial dungeon level is unknown and omitted. Each imported hero also gets a
+`baseline` at observation time with equal before and after levels, explicit
+`eligible=false` and no run or session. Exclude these observations from run
+and victory totals. The importer skips heroes already recorded at creation.
+
+### Lobby and queue statistics (lot D)
+
+Deploy the Leaderboard reader for the [context record](Player.Application/Statistics/player_statistics_v1.proto)
+and bind its collection queue to the following routes on `player.events` before
+updating Player. The existing `#` binding covers them. Player writes a Protobuf
+`GameEventEnvelope` with field 39, `context_record.record_json`, in the same
+transaction as the decision. Fields use snake case, UTC timestamps and canonical
+UUIDs. This change uses the existing outbox, with no new migration or backfill.
+
+| Routing key | Decision and payload |
+| --- | --- |
+| `player.lobby-closed.v1` | P08 records `game_session_id`, `transition_seq`, `closed_at`, `outcome` and the final `participants` with player and hero IDs. Only `started` includes the `run_id` confirmed by Dungeon. Last departure or hero deletion produces `cancelled`. A `LobbyExpired` decision maps to `expired` if a lobby expiration policy is introduced. |
+| `player.matchmaking-entry-resolved.v1` | P11 records `queue_entry_id`, `player_id`, `hero_id`, `entered_at`, `resolved_at`, `rank_at_entry` and `outcome`. Only `matched` includes `group_id` and `game_session_id`. Track `expired` and `cancelled` separately. The stored matching rank can be zero. |
+| `player.lobby-hero-changed.v1` | P15 records `game_session_id`, `player_id`, `previous_hero_id`, `hero_id`, `changed_at` and `transition_seq` only when the selected hero actually changes. Seniority stays unchanged. |
+
+For the start rate, use distinct P01 sessions with a P08 decision as the
+denominator. Use the final hero and player pairs to attribute actual starts.
+A last departure leaves an empty final roster. A failed Dungeon call keeps
+the lobby open. Keep a single join when a player changes hero and use P15
+to follow the selection. The end of an active run emits no second P08.
+There is currently no automatic lobby timeout. The queue timeout resolves
+a search, independently of any lobby.
+
+For successful matchmaking wait times, subtract P11 entry from resolution
+for matched tickets only. Each ticket has one message identity across retries.
+Matched tickets share the lobby creation transaction with their P01 events.
+Worker and cancellation transactions lock the same queue rows to prevent
+conflicting decisions. Account deletion clears transient queue data under
+its existing deletion policy.
+
+P13 remains an optional cache invalidation event. Player has no independent
+hero visibility toggle. Continue to refresh display data through
+`POST /internal/hero-ranking-profiles` and honor `player.account-deleted.v1`.
+Historical lobby facts cannot restore a withdrawn profile.
+
 ## Branching flow
 
 ```text

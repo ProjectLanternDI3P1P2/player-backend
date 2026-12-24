@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using MediatR;
+using Player.Application.Statistics;
 using Player.Domain.Entities;
 using Player.Domain.Enums;
 using Player.Domain.Exceptions;
@@ -22,13 +23,15 @@ public sealed class ChangeSessionHeroCommandHandler(IGameSessionRepository repos
         string fingerprint = Fingerprint(request.SessionId, request.HeroId);
         LobbyCommandPreparation preparation = await LobbyCommandPreparation.CreateAsync(
             repository,
-            request.IdempotencyKey,
-            request.PlayerId,
-            request.SessionId,
-            Scope,
-            fingerprint,
-            "You are not in this lobby.",
-            "The roster is locked after the run starts.",
+            new LobbyCommandRequest(
+                request.IdempotencyKey,
+                request.PlayerId,
+                request.SessionId,
+                Scope,
+                fingerprint,
+                "You are not in this lobby.",
+                "The roster is locked after the run starts."
+            ),
             cancellationToken,
             ownerOnly: false
         );
@@ -79,12 +82,21 @@ public sealed class ChangeSessionHeroCommandHandler(IGameSessionRepository repos
             };
             session.Members.Add(replacement);
             repository.AddMember(replacement);
-            GameSessionTransitions.RecordWithoutChange(
+            GameSessionTransition transition = GameSessionTransitions.RecordWithoutChange(
                 repository,
                 session,
                 cause: "HeroChanged",
                 actor: "player",
                 now
+            );
+            repository.AddOutboxMessage(
+                StatisticsMessages.LobbyHeroChanged(
+                    session,
+                    transition,
+                    request.PlayerId,
+                    currentMember.HeroId,
+                    hero.Id
+                )
             );
         }
 

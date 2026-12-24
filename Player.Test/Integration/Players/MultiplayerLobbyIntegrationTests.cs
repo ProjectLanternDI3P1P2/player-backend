@@ -3,14 +3,17 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Player.Application.Features.GameSessionUseCase;
+using Player.Application.Features.GameSessionUseCase.ChangeSessionHero;
 using Player.Application.Features.GameSessionUseCase.JoinLobby;
 using Player.Application.Features.GameSessionUseCase.LeaveLobby;
 using Player.Application.Features.MatchmakingUseCase;
+using Player.Application.Features.MatchmakingUseCase.CancelMatchmaking;
 using Player.Application.Features.MatchmakingUseCase.FormMatchmakingGroups;
 using Player.Application.Features.MatchmakingUseCase.StartMatchmaking;
 using Player.Domain.Entities;
 using Player.Domain.Enums;
 using Player.Domain.Exceptions;
+using Player.Test.Features;
 using PlayerEntity = Player.Domain.Entities.Player;
 
 namespace Player.Test.Integration.Players;
@@ -158,6 +161,121 @@ public sealed class MultiplayerLobbyIntegrationTests(PlayerEndpointFixture fixtu
                 .Should()
                 .Be(1)
         );
+    }
+
+    [Fact]
+    public async Task ReplayedSelectionAndFinalDeparture_PersistOneChangeAndOneEmptyClosure()
+    {
+        GameSession lobby = await SeedLobbyAsync(1);
+        var previous = lobby.Members.Single().Hero;
+        var replacement = new Hero
+        {
+            Id = Guid.NewGuid(),
+            PlayerId = previous.PlayerId,
+            ClassCode = previous.ClassCode,
+            Name = "Second",
+            Level = 1,
+            DungeonLevel = 1,
+        };
+        await fixture.SeedAsync(database =>
+        {
+            database.Heroes.Add(replacement);
+            return Task.CompletedTask;
+        });
+        var change = new ChangeSessionHeroCommand(
+            previous.PlayerId,
+            lobby.Id,
+            replacement.Id,
+            Guid.NewGuid()
+        );
+        var leave = new LeaveLobbyCommand(previous.PlayerId, lobby.Id, Guid.NewGuid());
+        Task<GameSessionSnapshot> Send(IRequest<GameSessionSnapshot> command) =>
+            fixture.InScopeAsync(services =>
+                services
+                    .GetRequiredService<ISender>()
+                    .Send(command, TestContext.Current.CancellationToken)
+            );
+
+        await Send(change);
+        (await Send(change)).AlreadyExists.Should().BeTrue();
+        await Send(leave);
+        (await Send(leave)).AlreadyExists.Should().BeTrue();
+
+        await fixture.AssertAsync(database =>
+        {
+            var transitions = database
+                .GameSessionTransitions.Where(t => t.SessionId == lobby.Id)
+                .Select(t => t.Id);
+            var events = database
+                .OutboxMessages.Where(m => transitions.Contains(m.TransactionId))
+                .ToList();
+            events
+                .Should()
+                .HaveCount(3, "a selection, a departure and a closure share the same session");
+            var changed = ContextEvents.Read(
+                events.Single(m => m.RoutingKey == "player.lobby-hero-changed.v1"),
+                "P15",
+                lobby.Id
+            );
+            changed.GetProperty("previous_hero_id").GetGuid().Should().Be(previous.Id);
+            changed.GetProperty("hero_id").GetGuid().Should().Be(replacement.Id);
+            var closed = ContextEvents.Read(
+                events.Single(m => m.RoutingKey == "player.lobby-closed.v1"),
+                "P08",
+                lobby.Id
+            );
+            closed.GetProperty("participants").GetArrayLength().Should().Be(0);
+            closed
+                .GetProperty("transition_seq")
+                .GetInt64()
+                .Should()
+                .BeGreaterThan(changed.GetProperty("transition_seq").GetInt64());
+        });
+    }
+
+    [Fact]
+    public async Task ConcurrentCancellationAndExpiry_PersistASingleConsistentResolution()
+    {
+        Hero hero = await SeedFreeHeroAsync();
+        var ticket = new MatchmakingQueueEntry
+        {
+            Id = Guid.NewGuid(),
+            PlayerId = hero.PlayerId,
+            HeroId = hero.Id,
+            Status = MatchmakingQueueStatus.Waiting,
+            RankAtEntry = 0,
+            EnteredAt = DateTimeOffset.UtcNow.AddHours(-1),
+        };
+        await fixture.SeedAsync(database =>
+        {
+            database.MatchmakingQueueEntries.Add(ticket);
+            return Task.CompletedTask;
+        });
+        Task<MatchmakingStatus> Cancel() =>
+            fixture.InScopeAsync(services =>
+                services
+                    .GetRequiredService<ISender>()
+                    .Send<MatchmakingStatus>(
+                        new CancelMatchmakingCommand(hero.PlayerId),
+                        TestContext.Current.CancellationToken
+                    )
+            );
+
+        await Task.WhenAll(Cancel(), FormAsync(), Cancel());
+        await Cancel();
+
+        await fixture.AssertAsync(database =>
+        {
+            var persisted = database.MatchmakingQueueEntries.Single(t => t.Id == ticket.Id);
+            persisted
+                .Status.Should()
+                .BeOneOf(MatchmakingQueueStatus.Expired, MatchmakingQueueStatus.Cancelled);
+            var message = database.OutboxMessages.Single(m => m.TransactionId == ticket.Id);
+            var row = ContextEvents.Read(message, "P11", ticket.Id);
+            row.GetProperty("queue_entry_id").GetGuid().Should().Be(ticket.Id);
+            row.GetProperty("rank_at_entry").GetInt32().Should().Be(0);
+            row.GetProperty("outcome").GetString().Should().Be(persisted.Status.ToLowerInvariant());
+        });
     }
 
     private Task<IReadOnlyList<FormedMatch>> FormAsync() =>

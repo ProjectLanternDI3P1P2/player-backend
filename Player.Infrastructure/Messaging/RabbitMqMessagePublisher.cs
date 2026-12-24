@@ -67,11 +67,14 @@ public sealed class RabbitMqMessagePublisher(
             cancellationToken: publishToken
         );
 
-        logger.LogInformation(
-            "Confirmed publication of {RoutingKey} with message {MessageId} and transaction {TransactionId}",
-            message.RoutingKey,
-            message.MessageId,
-            message.TransactionId
-        );
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation(
+                "Confirmed publication of {RoutingKey} with message {MessageId} and transaction {TransactionId}",
+                message.RoutingKey,
+                message.MessageId,
+                message.TransactionId
+            );
+        }
     }
 }

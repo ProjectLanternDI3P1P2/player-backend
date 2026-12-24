@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using MediatR;
 using Player.Application.Ports;
+using Player.Application.Statistics;
 using Player.Domain.Entities;
 using Player.Domain.Enums;
 using Player.Domain.Exceptions;
@@ -26,13 +27,15 @@ public sealed class StartSessionCommandHandler(
         string fingerprint = Fingerprint(request.SessionId);
         LobbyCommandPreparation preparation = await LobbyCommandPreparation.CreateAsync(
             repository,
-            request.IdempotencyKey,
-            request.PlayerId,
-            request.SessionId,
-            Scope,
-            fingerprint,
-            "Only the lobby owner can start this session.",
-            "This session is no longer ready to start.",
+            new LobbyCommandRequest(
+                request.IdempotencyKey,
+                request.PlayerId,
+                request.SessionId,
+                Scope,
+                fingerprint,
+                "Only the lobby owner can start this session.",
+                "This session is no longer ready to start."
+            ),
             cancellationToken
         );
         if (preparation.ExistingSnapshot is not null)
@@ -59,7 +62,16 @@ public sealed class StartSessionCommandHandler(
                     CreatorPlayerId: session.OwnerPlayerId,
                     Participants: participants,
                     DungeonLevel: dungeonLevel,
-                    Seed: session.DungeonSeed
+                    Seed: session.DungeonSeed,
+                    Roster: roster
+                        .Select(member => new DungeonHeroSnapshot(
+                            member.HeroId,
+                            member.Hero.ClassCode.ToLowerInvariant(),
+                            member.Hero.DungeonLevel,
+                            member.Hero.Level
+                        ))
+                        .ToArray(),
+                    MatchmakingGroupId: session.MatchmakingGroupId
                 ),
                 cancellationToken
             );
@@ -83,7 +95,7 @@ public sealed class StartSessionCommandHandler(
         session.DungeonSeed = run.Seed;
         session.Mode = roster.Length > 1 ? "Party" : "Solo";
         session.StartedAt = now;
-        GameSessionTransitions.Apply(
+        GameSessionTransition transition = GameSessionTransitions.Apply(
             repository,
             session,
             GameSessionStatus.Active,
@@ -91,6 +103,7 @@ public sealed class StartSessionCommandHandler(
             actor: "dungeon",
             now
         );
+        repository.AddOutboxMessage(StatisticsMessages.LobbyClosed(session, transition));
         repository.AddIdempotencyKey(
             new IdempotencyKey
             {

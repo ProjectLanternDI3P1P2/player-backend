@@ -21,6 +21,18 @@ public sealed class MatchmakingRepository(PlayerDbContext dbContext) : IMatchmak
                 cancellationToken
             );
 
+    public Task<MatchmakingQueueEntry?> LockWaitingForCancellationAsync(
+        Guid playerId,
+        CancellationToken cancellationToken
+    ) =>
+        dbContext
+            .MatchmakingQueueEntries.FromSql(
+                $"SELECT * FROM matchmaking_queue_entry WHERE player_id={playerId} AND status={MatchmakingQueueStatus.Waiting} FOR UPDATE"
+            )
+            .SingleOrDefaultAsync(cancellationToken);
+
+    public void AddOutboxMessage(OutboxMessage message) => dbContext.OutboxMessages.Add(message);
+
     public Task<int> GetNewGamePlusLevelAsync(Guid playerId, CancellationToken cancellationToken) =>
         dbContext
             .Players.Where(player => player.Id == playerId)
@@ -39,11 +51,16 @@ public sealed class MatchmakingRepository(PlayerDbContext dbContext) : IMatchmak
         if (!locked)
             return null;
 
+        // The advisory lock only serializes workers. Lock the tickets too so
+        // concurrent cancellations cannot publish a contradictory resolution.
         return await dbContext
-            .MatchmakingQueueEntries.Include(entry => entry.Hero)
+            .MatchmakingQueueEntries.FromSql(
+                $"SELECT * FROM matchmaking_queue_entry WHERE status={MatchmakingQueueStatus.Waiting} ORDER BY entered_at,id FOR UPDATE"
+            )
+            .Include(entry => entry.Hero)
             .Include(entry => entry.Player)
-            .Where(entry => entry.Status == MatchmakingQueueStatus.Waiting)
             .OrderBy(entry => entry.EnteredAt)
+            .ThenBy(entry => entry.Id)
             .ToListAsync(cancellationToken);
     }
 

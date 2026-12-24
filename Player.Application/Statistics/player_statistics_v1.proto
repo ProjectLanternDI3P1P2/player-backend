@@ -1,0 +1,56 @@
+syntax = "proto3";
+package player.statistics.v1;
+import "google/protobuf/timestamp.proto";
+option csharp_namespace = "Player.Application.Statistics";
+
+// Additive fields only. Merge into the released message before serialization,
+// so older Player and Leaderboard packages preserve the same unknown fields.
+message ParticipantJoinedFields {
+  optional uint64 transition_seq = 4;
+  optional string origin = 5;
+}
+message ParticipantLeftFields {
+  optional string phase = 4;
+  optional string run_id = 5;
+  optional uint64 transition_seq = 6;
+}
+message HeroCreatedFields {
+  optional uint32 initial_dungeon_level = 3;
+  optional string class_code = 4;
+}
+message ProgressEnvelope {
+  DungeonProgressRecorded dungeon_progress_recorded = 37;
+}
+message DungeonProgressRecorded {
+  optional string run_id = 1;
+  optional string game_session_id = 2;
+  optional string hero_id = 3;
+  optional uint32 dungeon_level_before = 4;
+  optional uint32 dungeon_level_after = 5;
+  optional bool eligible = 6;
+  optional string reason = 7;
+  optional string player_id = 8;
+}
+
+// Dungeon.Contracts v12 creation request and participant extensions.
+message LeaveRunFields {
+  google.protobuf.Timestamp effective_at = 2;
+}
+message CreateRunFields {
+  optional string origin = 8;
+  optional string matchmaking_group_id = 9;
+}
+message RunMemberFields {
+  optional string class_code = 3;
+  optional uint32 dungeon_level_at_start = 4;
+  optional uint32 hero_level_at_start = 5;
+}
+
+// Leaderboard collection v1 context record. No synthetic run/hero for an
+// unmatched search or an empty lobby.
+message ContextEnvelope {
+  ContextRecord context_record = 39;
+}
+message ContextRecord {
+  string record_json = 1;
+}

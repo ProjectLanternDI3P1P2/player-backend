@@ -58,10 +58,17 @@ public sealed class LeaveRunCommandHandler(
         )
             throw new ConflictException("This session has no running dungeon to leave.");
 
-        if (!await dungeon.LeaveRunAsync(session.Id, runId, request.PlayerId, cancellationToken))
+        DungeonDeparture departure = await dungeon.LeaveRunAsync(
+            session.Id,
+            runId,
+            request.PlayerId,
+            cancellationToken
+        );
+        if (!departure.Left)
             throw new ConflictException("The run has already ended. Its result is being recorded.");
 
-        DateTimeOffset now = clock.UtcNow;
+        // Reuse the original departure on an RPC retry. Older Dungeon versions only reply left=true.
+        DateTimeOffset now = departure.EffectiveAt ?? clock.UtcNow;
         LobbyRules.Leave(member, now);
         GameSessionTransition transition = GameSessionTransitions.RecordWithoutChange(
             repository,
