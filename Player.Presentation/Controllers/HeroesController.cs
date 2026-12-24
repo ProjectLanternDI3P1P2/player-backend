@@ -86,10 +86,12 @@ public sealed class HeroesController(
     )
     {
         Guid currentPlayerId = await ResolvePlayerIdAsync(cancellationToken);
-        await sender.Send(
+        GameSessionSnapshot? lobby = await sender.Send<GameSessionSnapshot?>(
             new RenameHeroCommand(currentPlayerId, heroId, request.Name),
             cancellationToken
         );
+        if (lobby is not null)
+            await NotifySessionAsync(lobby);
         return NoContent();
     }
 
@@ -124,16 +126,7 @@ public sealed class HeroesController(
         );
 
         foreach (GameSessionSnapshot session in result.ClosedSessions)
-        {
-            await playerHub
-                .Clients.Group(PlayerHub.GroupName(session.SessionId))
-                .SendAsync(
-                    nameof(SessionStateChanged),
-                    SessionStateChanged.From(session),
-                    // The deletion is committed: notify members even if the caller disconnected.
-                    CancellationToken.None
-                );
-        }
+            await NotifySessionAsync(session);
 
         return Ok(
             new DeleteHeroResponse(
@@ -145,6 +138,16 @@ public sealed class HeroesController(
             )
         );
     }
+
+    // The change is committed. Notify members even if the caller disconnected.
+    private Task NotifySessionAsync(GameSessionSnapshot session) =>
+        playerHub
+            .Clients.Group(PlayerHub.GroupName(session.SessionId))
+            .SendAsync(
+                nameof(SessionStateChanged),
+                SessionStateChanged.From(session),
+                CancellationToken.None
+            );
 
     private Task<Guid> ResolvePlayerIdAsync(CancellationToken cancellationToken)
     {

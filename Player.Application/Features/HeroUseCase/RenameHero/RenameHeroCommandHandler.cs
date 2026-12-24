@@ -1,4 +1,5 @@
 using MediatR;
+using Player.Application.Features.GameSessionUseCase;
 using Player.Domain.Entities;
 using Player.Domain.Exceptions;
 using Player.Domain.Repositories;
@@ -6,10 +7,15 @@ using PlayerEntity = Player.Domain.Entities.Player;
 
 namespace Player.Application.Features.HeroUseCase.RenameHero;
 
-public sealed class RenameHeroCommandHandler(IHeroRepository repository)
-    : IRequestHandler<RenameHeroCommand>
+public sealed class RenameHeroCommandHandler(
+    IHeroRepository repository,
+    IGameSessionRepository sessions
+) : IRequestHandler<RenameHeroCommand, GameSessionSnapshot?>
 {
-    public async Task Handle(RenameHeroCommand request, CancellationToken cancellationToken)
+    public async Task<GameSessionSnapshot?> Handle(
+        RenameHeroCommand request,
+        CancellationToken cancellationToken
+    )
     {
         string name = HeroName.Normalize(request.Name);
 
@@ -29,6 +35,8 @@ public sealed class RenameHeroCommandHandler(IHeroRepository repository)
         );
         if (hero is null or { IsDeleted: true })
             throw new KeyNotFoundException($"Hero '{request.HeroId}' was not found.");
+        if (hero.Name == name)
+            return null;
 
         if (
             await repository.HeroNameExistsAsync(
@@ -41,5 +49,7 @@ public sealed class RenameHeroCommandHandler(IHeroRepository repository)
             throw new BadRequestException(HeroName.AlreadyTakenMessage);
 
         hero.Name = name;
+        GameSession? lobby = await sessions.GetLobbyForHeroAsync(hero.Id, cancellationToken);
+        return lobby is null ? null : GameSessionSnapshot.From(lobby);
     }
 }

@@ -11,6 +11,44 @@ namespace Player.Test.Integration.Players;
 [Collection(PlayerEndpointCollection.Name)]
 public sealed class RenameHeroIntegrationTests(PlayerEndpointFixture fixture)
 {
+    [Fact]
+    public async Task Rename_Me_UpdatesTheRankingProfileWithoutPublishingANewGameEvent()
+    {
+        Guid playerId = Guid.NewGuid();
+        Guid heroId = Guid.NewGuid();
+        await fixture.SeedAsync(context => SeedAsync(context, playerId, heroId));
+        int before = 0;
+        await fixture.AssertAsync(context => before = context.OutboxMessages.Count());
+        var token = TestContext.Current.CancellationToken;
+        using var client = fixture.HttpClient;
+        using var rename = await client.PutAsJsonAsync(
+            $"/api/player/v1/me/heroes/{heroId}/name",
+            new { name = "  Maelle  " },
+            token
+        );
+        rename.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        using var ranking = await client.PostAsJsonAsync(
+            "/internal/hero-ranking-profiles",
+            new[] { heroId },
+            token
+        );
+        ranking.EnsureSuccessStatusCode();
+        var profiles = await ranking.Content.ReadFromJsonAsync<HeroRankingProfile[]>(token);
+        profiles
+            .Should()
+            .Equal(
+                new HeroRankingProfile(
+                    heroId,
+                    "Maelle",
+                    $"rename-test-{playerId:N}",
+                    "test-player",
+                    PlayerPublicHandle.Create("test-player", playerId)
+                )
+            );
+        await fixture.AssertAsync(context => context.OutboxMessages.Count().Should().Be(before));
+    }
+
     [Theory]
     [InlineData("  Maelle Dawn ", "Maelle Dawn")]
     [InlineData("ASTER", "ASTER")]

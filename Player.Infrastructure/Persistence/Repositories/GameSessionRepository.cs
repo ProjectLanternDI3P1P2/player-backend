@@ -45,6 +45,25 @@ public sealed class GameSessionRepository(PlayerDbContext dbContext) : IGameSess
                 .ThenInclude(x => x.Hero)
             .SingleOrDefaultAsync(x => x.Id == sessionId, cancellationToken);
 
+    // Load the roster with the tracked hero so it includes a rename in the current transaction.
+    public Task<GameSession?> GetLobbyForHeroAsync(
+        Guid heroId,
+        CancellationToken cancellationToken
+    ) =>
+        dbContext
+            .GameSessions.Include(session => session.Members)
+                .ThenInclude(member => member.Hero)
+            .SingleOrDefaultAsync(
+                session =>
+                    session.Status == GameSessionStatus.Lobby
+                    && session.Members.Any(member =>
+                        member.HeroId == heroId
+                        && member.MemberStatus == GameSessionMemberStatus.Active
+                        && member.LeftAt == null
+                    ),
+                cancellationToken
+            );
+
     // Lock first, read after. Postgres takes one snapshot per statement: a single locked and joined
     // query would show the members as they were before it waited for the lock, and two players
     // taking the last seat would both see it free.

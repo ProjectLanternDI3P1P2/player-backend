@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
@@ -93,6 +94,42 @@ public sealed class PlayerHubIntegrationTests(PlayerEndpointFixture fixture)
         start.CommandId.Should().Be(command.commandId);
         start.RequestedByPlayerId.Should().Be(playerId);
         start.CreatorPlayerId.Should().Be(playerId);
+    }
+
+    [Fact]
+    public async Task RenameHero_InLobby_BroadcastsTheUpdatedRoster()
+    {
+        Guid playerId = Guid.NewGuid();
+        Guid heroId = Guid.NewGuid();
+        await fixture.SeedAsync(context =>
+            SeedHeroAsync(context, playerId, heroId, HeroClassCode(heroId))
+        );
+        using WebSocket socket = await ConnectAsync();
+        JsonElement lobby = await InvokeAndReadBroadcastAsync(
+            socket,
+            "lobby-before-rename",
+            "CreateSoloLobby",
+            new { commandId = Guid.NewGuid(), heroId }
+        );
+
+        var token = TestContext.Current.CancellationToken;
+        using var response = await fixture.HttpClient.PutAsJsonAsync(
+            $"/api/player/v1/me/heroes/{heroId}/name",
+            new { name = "Maelle" },
+            token
+        );
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var message = await ReceiveAsync(socket).WaitAsync(TimeSpan.FromSeconds(5), token);
+        message.RootElement.GetProperty("target").GetString().Should().Be("SessionStateChanged");
+        var updated = message.RootElement.GetProperty("arguments")[0];
+        updated
+            .GetProperty("sessionId")
+            .GetGuid()
+            .Should()
+            .Be(lobby.GetProperty("sessionId").GetGuid());
+        var member = updated.GetProperty("members")[0];
+        member.GetProperty("id").GetGuid().Should().Be(heroId);
+        member.GetProperty("name").GetString().Should().Be("Maelle");
     }
 
     [Fact]

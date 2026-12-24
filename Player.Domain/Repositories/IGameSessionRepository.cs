@@ -11,6 +11,7 @@ public interface IGameSessionRepository
         CancellationToken cancellationToken
     );
     Task<GameSession?> GetByIdAsync(Guid sessionId, CancellationToken cancellationToken);
+    Task<GameSession?> GetLobbyForHeroAsync(Guid heroId, CancellationToken cancellationToken);
     Task<GameSession?> GetByIdForUpdateAsync(Guid sessionId, CancellationToken cancellationToken);
     Task<GameSession?> GetByInviteCodeForUpdateAsync(
         string inviteCode,
