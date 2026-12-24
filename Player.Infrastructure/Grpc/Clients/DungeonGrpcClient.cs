@@ -1,7 +1,9 @@
 using Dungeon.Contracts.V1;
+using Google.Protobuf;
 using Grpc.Core;
 using Microsoft.Extensions.Options;
 using Player.Application.Ports;
+using Player.Application.Statistics;
 using Player.Domain.Exceptions;
 using Player.Infrastructure.Grpc.Configuration;
 
@@ -34,6 +36,30 @@ public sealed class DungeonGrpcClient(
                 PlayerId = participant.PlayerId.ToString(),
             })
         );
+
+        if (start.Roster is { } roster)
+        {
+            var fields = new CreateRunFields
+            {
+                Origin = start.MatchmakingGroupId.HasValue ? "matchmaking" : "manual",
+            };
+            if (start.MatchmakingGroupId is { } groupId)
+                fields.MatchmakingGroupId = groupId.ToString("D");
+            request.MergeFrom(fields.ToByteArray());
+            foreach (DungeonRunParticipant participant in request.Participants)
+            {
+                DungeonHeroSnapshot member = roster.Single(item =>
+                    item.HeroId == Guid.Parse(participant.HeroId)
+                );
+                var snapshot = new RunMemberFields
+                {
+                    ClassCode = member.ClassCode,
+                    HeroLevelAtStart = checked((uint)member.HeroLevel),
+                    DungeonLevelAtStart = checked((uint)member.DungeonLevel),
+                };
+                participant.MergeFrom(snapshot.ToByteArray());
+            }
+        }
 
         try
         {
@@ -86,7 +112,7 @@ public sealed class DungeonGrpcClient(
         return response.Abandoned;
     }
 
-    public async Task<bool> LeaveRunAsync(
+    public async Task<DungeonDeparture> LeaveRunAsync(
         Guid sessionId,
         Guid runId,
         Guid playerId,
@@ -107,7 +133,8 @@ public sealed class DungeonGrpcClient(
                     cancellationToken: cancellationToken
                 )
             );
-            return response.Left;
+            var fields = LeaveRunFields.Parser.ParseFrom(response.ToByteArray());
+            return new DungeonDeparture(response.Left, fields.EffectiveAt?.ToDateTimeOffset());
         }
         catch (RpcException exception) when (exception.StatusCode == StatusCode.FailedPrecondition)
         {

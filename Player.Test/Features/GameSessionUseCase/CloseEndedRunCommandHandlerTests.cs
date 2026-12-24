@@ -4,6 +4,7 @@ using Moq;
 using Player.Application.Features.GameSessionUseCase.AbandonSession;
 using Player.Application.Features.GameSessionUseCase.CloseEndedRun;
 using Player.Application.Ports;
+using Player.Application.Statistics;
 using Player.Domain.Entities;
 using Player.Domain.Enums;
 using Player.Domain.Exceptions;
@@ -40,6 +41,21 @@ public sealed class CloseEndedRunCommandHandlerTests
 
         await _handler.Handle(End(session, outcome), TestContext.Current.CancellationToken);
 
+        var message = _repository
+            .Invocations.SelectMany(call => call.Arguments)
+            .OfType<OutboxMessage>()
+            .Single();
+        var fact = ProgressEnvelope.Parser.ParseFrom(message.Body).DungeonProgressRecorded;
+        fact.Eligible.Should().Be(outcome == RunOutcome.Won);
+        fact.Reason.Should()
+            .Be(
+                outcome switch
+                {
+                    RunOutcome.Won => "victory",
+                    RunOutcome.Lost => "defeat",
+                    _ => "abandoned",
+                }
+            );
         session.ProgressionRecorded.Should().BeTrue();
         session.Members.Single().DungeonLevelAfter.Should().Be(outcome == RunOutcome.Won ? 2 : 1);
         session.Members.Single().Hero.DungeonLevel.Should().Be(outcome == RunOutcome.Won ? 2 : 1);
@@ -72,6 +88,7 @@ public sealed class CloseEndedRunCommandHandlerTests
         session.Members.Single().DungeonLevelAfter.Should().Be(1);
         await abandon.Handle(command, token);
         await _handler.Handle(End(session, RunOutcome.Abandoned), token);
+        _repository.Verify(x => x.AddOutboxMessage(It.IsAny<OutboxMessage>()), Times.Once);
         dungeon.Verify(
             x => x.AbandonRunAsync(session.Id, session.DungeonRunId!.Value, token),
             Times.Once
@@ -184,10 +201,21 @@ public sealed class CloseEndedRunCommandHandlerTests
 
         member.Hero.DungeonLevel.Should().Be(1);
         member.DungeonLevelAfter.Should().Be(1);
+        var message = _repository
+            .Invocations.SelectMany(call => call.Arguments)
+            .OfType<OutboxMessage>()
+            .Single();
+        var progress = ProgressEnvelope.Parser.ParseFrom(message.Body).DungeonProgressRecorded;
+        progress.Reason.Should().Be(left ? "left" : "not_winner");
+        progress.Eligible.Should().BeFalse();
     }
 
-    [Fact]
-    public async Task Handle_DepartureAfterVictoryBeforeDelivery_PreservesTheWin()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Handle_DepartureAtOrAfterVictoryBeforeDelivery_PreservesTheWin(
+        int minutesBeforeDelivery
+    )
     {
         GameSession session = ActiveSession();
         GameSessionMember member = session.Members.Single();
@@ -195,7 +223,7 @@ public sealed class CloseEndedRunCommandHandlerTests
         member.LeftAt = Now.AddMinutes(-1);
         CloseEndedRunCommand command = End(session, RunOutcome.Won) with
         {
-            OccurredAt = Now.AddMinutes(-2),
+            OccurredAt = Now.AddMinutes(-minutesBeforeDelivery),
         };
         await _handler.Handle(command, TestContext.Current.CancellationToken);
 
@@ -213,6 +241,7 @@ public sealed class CloseEndedRunCommandHandlerTests
         session.Status.Should().Be(GameSessionStatus.Completed);
         session.Members.Single().Hero.DungeonLevel.Should().Be(1);
         session.ProgressionRecorded.Should().BeFalse();
+        _repository.Verify(x => x.AddOutboxMessage(It.IsAny<OutboxMessage>()), Times.Never);
     }
 
     private static CloseEndedRunCommand End(GameSession session, RunOutcome outcome) =>

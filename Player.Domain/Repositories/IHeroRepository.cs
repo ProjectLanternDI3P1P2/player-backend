@@ -41,5 +41,6 @@ public interface IHeroRepository
     Task<int> CountActiveHeroesAsync(Guid playerId, CancellationToken cancellationToken);
     Task<bool> HeroNameExistsAsync(Guid playerId, string name, CancellationToken cancellationToken);
     void AddHero(Hero hero);
+    void AddOutboxMessage(OutboxMessage message);
     void AddIdempotencyKey(IdempotencyKey idempotencyKey);
 }

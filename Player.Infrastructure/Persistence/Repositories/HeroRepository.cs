@@ -157,6 +157,8 @@ public sealed class HeroRepository(PlayerDbContext dbContext) : IHeroRepository
 
     public void AddHero(Hero hero) => dbContext.Heroes.Add(hero);
 
+    public void AddOutboxMessage(OutboxMessage message) => dbContext.OutboxMessages.Add(message);
+
     public void AddIdempotencyKey(IdempotencyKey idempotencyKey) =>
         dbContext.IdempotencyKeys.Add(idempotencyKey);
 }

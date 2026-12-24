@@ -82,9 +82,12 @@ public static class GameSessionTransitions
             Actor = actor,
             OccurredAt = now,
         };
+        session.TransitionSequence = checked(session.TransitionSequence + 1);
         repository.AddTransition(transition);
         session.Status = target;
-        session.LastActiveAt = now;
+        // A recovered Dungeon departure may be older than a more recent local transition.
+        if (session.LastActiveAt is null || session.LastActiveAt < now)
+            session.LastActiveAt = now;
         return transition;
     }
 }

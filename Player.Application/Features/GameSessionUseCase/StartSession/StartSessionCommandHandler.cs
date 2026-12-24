@@ -59,7 +59,16 @@ public sealed class StartSessionCommandHandler(
                     CreatorPlayerId: session.OwnerPlayerId,
                     Participants: participants,
                     DungeonLevel: dungeonLevel,
-                    Seed: session.DungeonSeed
+                    Seed: session.DungeonSeed,
+                    Roster: roster
+                        .Select(member => new DungeonHeroSnapshot(
+                            member.HeroId,
+                            member.Hero.ClassCode.ToLowerInvariant(),
+                            member.Hero.DungeonLevel,
+                            member.Hero.Level
+                        ))
+                        .ToArray(),
+                    MatchmakingGroupId: session.MatchmakingGroupId
                 ),
                 cancellationToken
             );
