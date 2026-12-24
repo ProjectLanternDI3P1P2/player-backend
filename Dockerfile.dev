@@ -3,17 +3,17 @@ ARG DOTNET_SDK_PLATFORM=linux/amd64
 FROM --platform=${DOTNET_SDK_PLATFORM} mcr.microsoft.com/dotnet/sdk:10.0 AS contracts
 WORKDIR /contracts
 COPY --from=dungeon-contracts . .
-RUN dotnet pack Dungeon.Contracts/Dungeon.Contracts.csproj --configuration Release --output /local-packages
+RUN dotnet pack Dungeon.Contracts/Dungeon.Contracts.csproj --configuration Release --output /local-packages -p:PackageVersion=13.1.0-e.1
 
 FROM --platform=${DOTNET_SDK_PLATFORM} mcr.microsoft.com/dotnet/sdk:10.0 AS leaderboard-package
 WORKDIR /contracts
 COPY --from=leaderboard-contracts . .
-RUN dotnet pack Leaderboard.Contracts/Leaderboard.Contracts.csproj --configuration Release --output /local-packages
+RUN dotnet pack Leaderboard.Contracts/Leaderboard.Contracts.csproj --configuration Release --output /local-packages -p:PackageVersion=5.1.0-e.3
 
 FROM --platform=${DOTNET_SDK_PLATFORM} mcr.microsoft.com/dotnet/sdk:10.0 AS reward-package
 WORKDIR /contracts
 COPY --from=reward-contracts . .
-RUN dotnet pack Reward.Contracts/Reward.Contracts.csproj --configuration Release --output /local-packages
+RUN dotnet pack Reward.Contracts/Reward.Contracts.csproj --configuration Release --output /local-packages -p:PackageVersion=12.1.0-e.1
 
 FROM --platform=${DOTNET_SDK_PLATFORM} mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src

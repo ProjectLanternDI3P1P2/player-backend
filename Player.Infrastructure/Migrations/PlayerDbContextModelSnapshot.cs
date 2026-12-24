@@ -477,6 +477,10 @@ namespace Player.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("rank_at_entry");
 
+                    b.Property<bool?>("RankKnown")
+                        .HasColumnType("boolean")
+                        .HasColumnName("rank_known");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(32)

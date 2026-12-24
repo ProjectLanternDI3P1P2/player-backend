@@ -85,7 +85,7 @@ public sealed class LobbyCommandsTests
         dungeon.Verify(x => x.LeaveRunAsync(_lobby.Id, runId, _secondId, _token), Times.Once);
         var envelope = GameEventEnvelope.Parser.ParseFrom(_outbox.Single().Body);
         envelope.EventType.Should().Be("player.game-session-participant-left");
-        var fields = ParticipantLeftFields.Parser.ParseFrom(envelope.ParticipantLeft.ToByteArray());
+        var fields = envelope.ParticipantLeft;
         fields.Phase.Should().Be("run");
         fields.RunId.Should().Be(runId.ToString("D"));
         fields.TransitionSeq.Should().Be(1);
@@ -300,15 +300,11 @@ public sealed class LobbyCommandsTests
             .Select(m => GameEventEnvelope.Parser.ParseFrom(m.Body))
             .ToList();
         entries.Should().HaveCount(2);
-        var joins = entries
-            .Select(e =>
-                ParticipantJoinedFields.Parser.ParseFrom(e.ParticipantJoined.ToByteArray())
-            )
-            .ToList();
+        var joins = entries.Select(e => e.ParticipantJoined).ToList();
         joins.Select(item => item.TransitionSeq).Should().Equal(1UL, 3UL);
         joins.Should().OnlyContain(item => item.Origin == "manual");
         var left = GameEventEnvelope.Parser.ParseFrom(_outbox[1].Body).ParticipantLeft;
-        var departure = ParticipantLeftFields.Parser.ParseFrom(left.ToByteArray());
+        var departure = left;
         departure.Phase.Should().Be("lobby");
         departure.HasRunId.Should().BeFalse();
         departure.TransitionSeq.Should().Be(2);

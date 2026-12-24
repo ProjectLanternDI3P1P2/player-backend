@@ -85,7 +85,7 @@ public sealed class DungeonProgressionIntegrationTests(PlayerEndpointFixture fix
                     && m.RoutingKey == "player.dungeon-progress-recorded.v1"
                 )
                 .ToList()
-                .Select(m => ProgressEnvelope.Parser.ParseFrom(m.Body).DungeonProgressRecorded)
+                .Select(m => GameEventEnvelope.Parser.ParseFrom(m.Body).DungeonProgressRecorded)
                 .ToList();
             facts.Should().HaveCount(2);
             AssertMember(3, 4);

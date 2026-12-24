@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Grpc.Core;
+using Leaderboard.Contracts.V1;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -7,7 +8,6 @@ using Player.Application.Features.MatchmakingUseCase;
 using Player.Domain.Entities;
 using Player.Infrastructure.Grpc.Clients;
 using Player.Infrastructure.Grpc.Configuration;
-using Player.Infrastructure.Grpc.Rank.V1;
 
 namespace Player.Test.Infrastructure.Grpc;
 
@@ -36,10 +36,10 @@ public sealed class LeaderboardHeroRankProviderTests
             )
         );
 
-        int value = await Provider(client)
+        var value = await Provider(client)
             .GetRankAsync(_hero, TestContext.Current.CancellationToken);
 
-        value.Should().Be(expected);
+        value.Should().Be(new MatchmakingRank(expected, true));
         client.Verify(service =>
             service.GetHeroRankAsync(
                 It.Is<GetHeroRankRequest>(request => request.HeroId == _hero.Id.ToString("D")),
@@ -53,10 +53,10 @@ public sealed class LeaderboardHeroRankProviderTests
     {
         var client = Client(Call(new GetHeroRankReply { Ranked = false, RankedHeroes = 40 }));
 
-        int value = await Provider(client)
+        var value = await Provider(client)
             .GetRankAsync(_hero, TestContext.Current.CancellationToken);
 
-        value.Should().Be(HeroRankScale.Unranked);
+        value.Should().Be(new MatchmakingRank(HeroRankScale.Unranked, false));
     }
 
     [Theory]
@@ -70,10 +70,10 @@ public sealed class LeaderboardHeroRankProviderTests
     {
         var client = Client(Failing(status));
 
-        int value = await Provider(client)
+        var value = await Provider(client)
             .GetRankAsync(_hero, TestContext.Current.CancellationToken);
 
-        value.Should().Be(HeroRankScale.Unranked);
+        value.Should().Be(new MatchmakingRank(HeroRankScale.Unranked, false));
     }
 
     [Fact]

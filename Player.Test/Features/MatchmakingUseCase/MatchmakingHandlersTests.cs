@@ -258,9 +258,7 @@ public sealed class MatchmakingHandlersTests
             .Should()
             .ContainSingle();
         envelopes.Count(envelope => envelope.ParticipantJoined.IsCreator).Should().Be(1);
-        var fields = envelopes.Select(e =>
-            ParticipantJoinedFields.Parser.ParseFrom(e.ParticipantJoined.ToByteArray())
-        );
+        var fields = envelopes.Select(e => e.ParticipantJoined);
         fields.Should().OnlyContain(f => f.Origin == "matchmaking" && f.TransitionSeq == 1);
         envelopes
             .Select(envelope => envelope.ParticipantJoined.Actor.PlayerId)
