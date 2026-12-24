@@ -33,7 +33,7 @@ services:
       RabbitMq__Enabled: "true"
       RabbitMq__HostName: rabbitmq
       RabbitMq__UserName: player
-      RabbitMq__Password: player
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:-player}
     ports:
       - "8080:8080"
       # Internal gRPC endpoint. Do not expose this port in production Kubernetes ingress.
@@ -43,7 +43,7 @@ services:
     image: rabbitmq:4-management-alpine
     environment:
       RABBITMQ_DEFAULT_USER: player
-      RABBITMQ_DEFAULT_PASS: player
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-player}
     ports:
       - "127.0.0.1:5672:5672"
       - "127.0.0.1:15672:15672"

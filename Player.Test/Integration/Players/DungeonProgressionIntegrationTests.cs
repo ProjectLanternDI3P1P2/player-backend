@@ -234,7 +234,7 @@ public sealed class DungeonProgressionIntegrationTests(PlayerEndpointFixture fix
                 )
         );
 
-    private Task SendAsync(IRequest command) =>
+    private Task<int> SendAsync(IRequest command) =>
         fixture.InScopeAsync(async services =>
         {
             await services

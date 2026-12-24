@@ -3,6 +3,17 @@ using Player.Domain.Repositories;
 
 namespace Player.Application.Features.GameSessionUseCase;
 
+/// <summary>Who asks what of a lobby, and what to answer when it is refused.</summary>
+internal sealed record LobbyCommandRequest(
+    Guid CommandId,
+    Guid PlayerId,
+    Guid SessionId,
+    string Scope,
+    string Fingerprint,
+    string AccessRejection,
+    string StateRejection
+);
+
 internal sealed record LobbyCommandPreparation(
     GameSession? Lobby,
     GameSessionSnapshot? ExistingSnapshot
@@ -10,19 +21,13 @@ internal sealed record LobbyCommandPreparation(
 {
     public static async Task<LobbyCommandPreparation> CreateAsync(
         IGameSessionRepository repository,
-        Guid commandId,
-        Guid playerId,
-        Guid sessionId,
-        string scope,
-        string fingerprint,
-        string accessRejection,
-        string stateRejection,
+        LobbyCommandRequest request,
         CancellationToken cancellationToken,
         bool ownerOnly = true
     )
     {
         IdempotencyKey? existing = await repository.GetIdempotencyKeyAsync(
-            commandId,
+            request.CommandId,
             cancellationToken
         );
         if (existing is not null)
@@ -31,23 +36,23 @@ internal sealed record LobbyCommandPreparation(
                 await GameSessionIdempotency.GetExistingAsync(
                     repository,
                     existing,
-                    playerId,
-                    scope,
-                    fingerprint,
+                    request.PlayerId,
+                    request.Scope,
+                    request.Fingerprint,
                     cancellationToken
                 )
             );
 
         GameSession lobby = await LobbyAccess.GetLobbyForUpdateAsync(
             repository,
-            sessionId,
-            playerId,
+            request.SessionId,
+            request.PlayerId,
             ownerOnly,
-            accessRejection,
-            stateRejection,
+            request.AccessRejection,
+            request.StateRejection,
             cancellationToken
         );
-        existing = await repository.GetIdempotencyKeyAsync(commandId, cancellationToken);
+        existing = await repository.GetIdempotencyKeyAsync(request.CommandId, cancellationToken);
         return existing is null
             ? new(lobby, null)
             : new(
@@ -55,9 +60,9 @@ internal sealed record LobbyCommandPreparation(
                 await GameSessionIdempotency.GetExistingAsync(
                     repository,
                     existing,
-                    playerId,
-                    scope,
-                    fingerprint,
+                    request.PlayerId,
+                    request.Scope,
+                    request.Fingerprint,
                     cancellationToken
                 )
             );

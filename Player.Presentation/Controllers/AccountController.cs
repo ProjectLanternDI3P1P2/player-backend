@@ -22,10 +22,11 @@ public sealed class AccountController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> Delete(
         [FromQuery] bool confirm,
+        [FromHeader(Name = "X-User-Id")] string? userId,
         CancellationToken cancellationToken
     )
     {
-        string? subject = Request.Headers["X-User-Id"].FirstOrDefault()?.Trim();
+        string? subject = userId?.Trim();
         if (!Guid.TryParseExact(subject, "D", out Guid id) || id == Guid.Empty)
             throw new UnauthorizedException("The authenticated Keycloak identity is missing.");
         if (!confirm)
@@ -39,10 +40,10 @@ public sealed class AccountController(
             );
         }
 
-        await sender.Send(new DeleteAccountCommand(subject!), cancellationToken);
+        await sender.Send(new DeleteAccountCommand(subject), cancellationToken);
         try
         {
-            await identityDeletion.CompleteAsync(subject!, cancellationToken);
+            await identityDeletion.CompleteAsync(subject, cancellationToken);
         }
         catch (Exception exception)
             when (exception is HttpRequestException or TaskCanceledException

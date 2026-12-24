@@ -29,14 +29,15 @@ public sealed class PlayerWebApplicationFactory(
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(environment);
+        // The tests run the passes themselves, one at a time. A host setting: Program reads it
+        // before the configuration below is added.
+        builder.UseSetting("Matchmaking:Enabled", "false");
         builder.ConfigureAppConfiguration(configuration =>
             configuration.AddInMemoryCollection(
                 new Dictionary<string, string?>
                 {
                     ["ConnectionStrings:DefaultConnection"] = connectionString,
                     ["RabbitMq:Enabled"] = "false",
-                    // The tests run the passes themselves, one at a time.
-                    ["Matchmaking:Enabled"] = "false",
                     ["Cors:AllowedOrigins:0"] = "http://localhost:3000",
                     ["KeycloakAccountDeletion:BaseAddress"] = "http://keycloak.test",
                     ["KeycloakAccountDeletion:ClientSecret"] = "test-only",

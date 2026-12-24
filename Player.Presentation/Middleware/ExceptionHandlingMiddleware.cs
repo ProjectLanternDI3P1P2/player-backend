@@ -1,3 +1,4 @@
+using System.Net.Mime;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Player.Domain.Exceptions;
@@ -71,7 +72,7 @@ public sealed class ExceptionHandlingMiddleware(ILogger logger, IHostEnvironment
         };
 
         context.Response.StatusCode = StatusCodes.Status404NotFound;
-        context.Response.ContentType = "application/problem+json";
+        context.Response.ContentType = MediaTypeNames.Application.ProblemJson;
         await context.Response.WriteAsJsonAsync(problemDetails, context.RequestAborted);
     }
 
@@ -97,7 +98,7 @@ public sealed class ExceptionHandlingMiddleware(ILogger logger, IHostEnvironment
         };
 
         context.Response.StatusCode = StatusCodes.Status422UnprocessableEntity;
-        context.Response.ContentType = "application/problem+json";
+        context.Response.ContentType = MediaTypeNames.Application.ProblemJson;
         await context.Response.WriteAsJsonAsync(problemDetails, context.RequestAborted);
     }
 
@@ -130,7 +131,7 @@ public sealed class ExceptionHandlingMiddleware(ILogger logger, IHostEnvironment
         problemDetails.Extensions["deletedAt"] = exception.DeletedAt;
 
         context.Response.StatusCode = StatusCodes.Status410Gone;
-        context.Response.ContentType = "application/problem+json";
+        context.Response.ContentType = MediaTypeNames.Application.ProblemJson;
         await context.Response.WriteAsJsonAsync(problemDetails, context.RequestAborted);
     }
 
@@ -151,7 +152,7 @@ public sealed class ExceptionHandlingMiddleware(ILogger logger, IHostEnvironment
             problemDetails.Extensions["activeSessionId"] = heroConflict.ActiveSessionId;
 
         context.Response.StatusCode = StatusCodes.Status409Conflict;
-        context.Response.ContentType = "application/problem+json";
+        context.Response.ContentType = MediaTypeNames.Application.ProblemJson;
         await context.Response.WriteAsJsonAsync(problemDetails, context.RequestAborted);
     }
 
@@ -172,7 +173,7 @@ public sealed class ExceptionHandlingMiddleware(ILogger logger, IHostEnvironment
         };
 
         context.Response.StatusCode = status;
-        context.Response.ContentType = "application/problem+json";
+        context.Response.ContentType = MediaTypeNames.Application.ProblemJson;
         await context.Response.WriteAsJsonAsync(problemDetails, context.RequestAborted);
     }
 
@@ -198,7 +199,7 @@ public sealed class ExceptionHandlingMiddleware(ILogger logger, IHostEnvironment
         };
 
         context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-        context.Response.ContentType = "application/problem+json";
+        context.Response.ContentType = MediaTypeNames.Application.ProblemJson;
         await context.Response.WriteAsJsonAsync(problemDetails, context.RequestAborted);
     }
 }

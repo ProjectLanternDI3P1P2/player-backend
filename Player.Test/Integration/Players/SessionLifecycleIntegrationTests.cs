@@ -220,7 +220,7 @@ public sealed class SessionLifecycleIntegrationTests(PlayerEndpointFixture fixtu
         return sessionId;
     }
 
-    private Task EndRunAsync(Guid sessionId, Guid runId, RunOutcome outcome) =>
+    private Task<int> EndRunAsync(Guid sessionId, Guid runId, RunOutcome outcome) =>
         fixture.InScopeAsync(async services =>
         {
             await services
@@ -245,7 +245,10 @@ public sealed class SessionLifecycleIntegrationTests(PlayerEndpointFixture fixtu
                 .Send(new GetSessionSnapshotQuery(playerId, sessionId))
         );
 
-    private Task ChangeAsync(Guid sessionId, Action<GameSessionRepository, GameSession> change) =>
+    private Task<int> ChangeAsync(
+        Guid sessionId,
+        Action<GameSessionRepository, GameSession> change
+    ) =>
         fixture.InScopeAsync(async services =>
         {
             PlayerDbContext context = services.GetRequiredService<PlayerDbContext>();

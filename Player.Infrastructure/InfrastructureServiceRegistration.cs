@@ -37,7 +37,7 @@ public static class InfrastructureServiceRegistration
                         .GetRequiredService<IOptions<KeycloakAccountDeletionOptions>>()
                         .Value.BaseAddress;
                     if (!string.IsNullOrWhiteSpace(address))
-                        client.BaseAddress = new Uri(address.TrimEnd('/') + "/");
+                        client.BaseAddress = new Uri($"{address.TrimEnd('/')}/");
                     client.Timeout = TimeSpan.FromSeconds(10);
                 }
             )
