@@ -409,7 +409,12 @@ public sealed class CreateHeroCommandHandlerTests
             .ReturnsAsync(heroCount);
         repository
             .Setup(x =>
-                x.HeroNameExistsAsync(playerId, It.IsAny<string>(), It.IsAny<CancellationToken>())
+                x.HeroNameExistsAsync(
+                    playerId,
+                    It.IsAny<string>(),
+                    null,
+                    It.IsAny<CancellationToken>()
+                )
             )
             .ReturnsAsync(nameExists);
         repository

@@ -8,6 +8,7 @@ using Player.Application.Features.HeroUseCase.DeleteHero;
 using Player.Application.Features.HeroUseCase.DeselectHero;
 using Player.Application.Features.HeroUseCase.GetHeroSheet;
 using Player.Application.Features.HeroUseCase.ListHeroes;
+using Player.Application.Features.HeroUseCase.RenameHero;
 using Player.Application.Features.HeroUseCase.SelectHero;
 using Player.Domain.Entities;
 using Player.Presentation.Authentication;
@@ -77,6 +78,23 @@ public sealed class HeroesController(
             : Created($"/api/player/v1/me/heroes/{result.Id}", result);
     }
 
+    [HttpPut("{heroId:guid}/name")]
+    public async Task<IActionResult> RenameAsync(
+        Guid heroId,
+        RenameHeroRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        Guid currentPlayerId = await ResolvePlayerIdAsync(cancellationToken);
+        GameSessionSnapshot? lobby = await sender.Send<GameSessionSnapshot?>(
+            new RenameHeroCommand(currentPlayerId, heroId, request.Name),
+            cancellationToken
+        );
+        if (lobby is not null)
+            await NotifySessionAsync(lobby);
+        return NoContent();
+    }
+
     [HttpPut("{heroId:guid}/selection")]
     public async Task<IActionResult> SelectAsync(Guid heroId, CancellationToken cancellationToken)
     {
@@ -108,16 +126,7 @@ public sealed class HeroesController(
         );
 
         foreach (GameSessionSnapshot session in result.ClosedSessions)
-        {
-            await playerHub
-                .Clients.Group(PlayerHub.GroupName(session.SessionId))
-                .SendAsync(
-                    nameof(SessionStateChanged),
-                    SessionStateChanged.From(session),
-                    // The deletion is committed: notify members even if the caller disconnected.
-                    CancellationToken.None
-                );
-        }
+            await NotifySessionAsync(session);
 
         return Ok(
             new DeleteHeroResponse(
@@ -129,6 +138,16 @@ public sealed class HeroesController(
             )
         );
     }
+
+    // The change is committed. Notify members even if the caller disconnected.
+    private Task NotifySessionAsync(GameSessionSnapshot session) =>
+        playerHub
+            .Clients.Group(PlayerHub.GroupName(session.SessionId))
+            .SendAsync(
+                nameof(SessionStateChanged),
+                SessionStateChanged.From(session),
+                CancellationToken.None
+            );
 
     private Task<Guid> ResolvePlayerIdAsync(CancellationToken cancellationToken)
     {
