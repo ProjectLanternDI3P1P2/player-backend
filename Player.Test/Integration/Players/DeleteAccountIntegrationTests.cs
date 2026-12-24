@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using FluentAssertions;
 using Leaderboard.Contracts.Collection.V1;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,6 +16,35 @@ public sealed class DeleteAccountIntegrationTests(PlayerEndpointFixture fixture)
 {
     private const string AccountPath = "/api/player/v1/me/account";
     private const string Confirmed = AccountPath + "?confirm=true";
+
+    [Fact]
+    public async Task RebuildingAfterDeletion_OnlySeesAnAnonymousRankingIdentity()
+    {
+        var (playerId, heroId) = await fixture.SeedHeroAsync("rebuild");
+        var token = TestContext.Current.CancellationToken;
+        using var client = fixture.HttpClient;
+        using var deletion = await client.DeleteAsync(Confirmed, token);
+        deletion.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        client.DefaultRequestHeaders.Remove("X-User-Id");
+        using var profile = await client.GetAsync(
+            $"/api/player/v1/players/{playerId}/public-profile",
+            token
+        );
+        profile.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var ranking = await client.PostAsJsonAsync(
+            "/internal/hero-ranking-profiles",
+            new[] { heroId, heroId },
+            token
+        );
+        ranking.StatusCode.Should().Be(HttpStatusCode.OK);
+        var rows = await ranking.Content.ReadFromJsonAsync<HeroRankingProfile[]>(token);
+        var row = rows.Should().ContainSingle().Which;
+        row.HeroId.Should().Be(heroId);
+        row.Name.Should().Be(DeletedAccount.AnonymousHeroName);
+        row.PlayerName.Should().BeNull();
+        row.PublicHandle.Should().BeNull();
+    }
 
     [Fact]
     public async Task ConfirmedDeletionIsIdempotentAndRevokesPlayerAccess()

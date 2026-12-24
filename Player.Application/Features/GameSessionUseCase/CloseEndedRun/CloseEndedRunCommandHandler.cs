@@ -1,6 +1,7 @@
 using Leaderboard.Contracts.Collection.V1;
 using MediatR;
 using Player.Application.Ports;
+using Player.Application.Statistics;
 using Player.Domain.Entities;
 using Player.Domain.Enums;
 using Player.Domain.Repositories;
@@ -30,7 +31,13 @@ public sealed class CloseEndedRunCommandHandler(IGameSessionRepository repositor
 
         if (request.Outcome == RunOutcome.Abandoned)
         {
-            GameSessionTermination.AbandonRun(repository, session, "dungeon", clock.UtcNow);
+            GameSessionTermination.AbandonRun(
+                repository,
+                session,
+                "dungeon",
+                clock.UtcNow,
+                request.OccurredAt
+            );
             return;
         }
 
@@ -56,7 +63,7 @@ public sealed class CloseEndedRunCommandHandler(IGameSessionRepository repositor
         );
     }
 
-    private static void RecordProgression(GameSession session, CloseEndedRunCommand request)
+    private void RecordProgression(GameSession session, CloseEndedRunCommand request)
     {
         // Old sessions have no reliable snapshot of the dungeon level or starting roster.
         if (session.ProgressionRecorded || session.DungeonLevel is null)
@@ -78,6 +85,7 @@ public sealed class CloseEndedRunCommandHandler(IGameSessionRepository repositor
                 && request.Participants.Contains(
                     new DungeonParticipant(member.HeroId, member.Hero.PlayerId)
                 );
+            int? before = eligible ? member.Hero.DungeonLevel : member.DungeonLevelAtStart;
             if (eligible)
                 member.Hero.DungeonLevel = checked(member.Hero.DungeonLevel + 1);
 
@@ -85,6 +93,24 @@ public sealed class CloseEndedRunCommandHandler(IGameSessionRepository repositor
             member.DungeonLevelAfter = eligible
                 ? member.Hero.DungeonLevel
                 : member.DungeonLevelAtStart;
+            if (before is { } level)
+            {
+                string reason =
+                    eligible ? "victory"
+                    : !present ? "left"
+                    : request.Outcome == RunOutcome.Lost ? "defeat"
+                    : "not_winner";
+                repository.AddOutboxMessage(
+                    StatisticsMessages.Progress(
+                        session.Id,
+                        member,
+                        level,
+                        eligible,
+                        reason,
+                        request.OccurredAt
+                    )
+                );
+            }
         }
         session.ProgressionRecorded = true;
     }

@@ -13,6 +13,7 @@ using Player.Application.Features.HeroUseCase.ApplyLevelUp;
 using Player.Application.Features.HeroUseCase.GetCombatantSnapshot;
 using Player.Application.Features.PlayerUseCase.GetPublicProfile;
 using Player.Application.Ports;
+using Player.Application.Statistics;
 using Player.Domain.Entities;
 using Player.Domain.Enums;
 using Player.Domain.Exceptions;
@@ -78,6 +79,15 @@ public sealed class DungeonProgressionIntegrationTests(PlayerEndpointFixture fix
             stored.ProgressionRecorded.Should().BeTrue();
             stored.DungeonLevel.Should().Be(5);
             stored.Members.Should().HaveCount(2);
+            var facts = database
+                .OutboxMessages.Where(m =>
+                    m.TransactionId == run.Id
+                    && m.RoutingKey == "player.dungeon-progress-recorded.v1"
+                )
+                .ToList()
+                .Select(m => ProgressEnvelope.Parser.ParseFrom(m.Body).DungeonProgressRecorded)
+                .ToList();
+            facts.Should().HaveCount(2);
             AssertMember(3, 4);
             AssertMember(5, secondAlive ? 6 : 5);
 
@@ -86,6 +96,15 @@ public sealed class DungeonProgressionIntegrationTests(PlayerEndpointFixture fix
                 GameSessionMember member = stored.Members.Single(row =>
                     row.DungeonLevelAtStart == initial
                 );
+                var fact = facts.Single(p => p.HeroId == member.HeroId.ToString("D"));
+                fact.GameSessionId.Should().Be(session.Id.ToString("D"));
+                fact.RunId.Should().Be(run.Id.ToString("D"));
+                fact.PlayerId.Should().Be(member.Hero.PlayerId.ToString("D"));
+                fact.DungeonLevelBefore.Should().Be((uint)initial);
+                fact.DungeonLevelAfter.Should().Be((uint)expected);
+                fact.HasEligible.Should().BeTrue();
+                fact.Eligible.Should().Be(expected != initial);
+                fact.Reason.Should().Be(expected == initial ? "not_winner" : "victory");
                 member.DungeonRunId.Should().Be(run.Id);
                 member.DungeonLevelAfter.Should().Be(expected);
                 member.Hero.DungeonLevel.Should().Be(expected);

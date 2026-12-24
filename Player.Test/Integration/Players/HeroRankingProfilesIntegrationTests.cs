@@ -82,7 +82,15 @@ public sealed class HeroRankingProfilesIntegrationTests
         );
         hiddenProfiles
             .Should()
-            .Equal(new HeroRankingProfile(active.Id, "Aldric", "warrior", null, null));
+            .Equal(
+                new HeroRankingProfile(
+                    active.Id,
+                    DeletedAccount.AnonymousHeroName,
+                    "warrior",
+                    null,
+                    null
+                )
+            );
 
         using HttpResponseMessage invalid = await client.PostAsJsonAsync(
             "/internal/hero-ranking-profiles",
