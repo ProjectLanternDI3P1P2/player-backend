@@ -1,5 +1,42 @@
 # Changelog
 
+## [1.16.0](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/v1.15.0...v1.16.0) (2026-12-24)
+
+
+### Added
+
+* **player:** record lobby decisions, hero changes and matchmaking outcomes ([0cf4707](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/0cf47077846ee4dde59f7ba58a34656f06c9ef86))
+* **player:** tracer les départs confirmés et la progression individuelle en donjon ([5883255](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/588325560d3d6e8e21f76378468e7eaf3a7b248a))
+* **player:** tracer les lobbies clos et l’attente en matchmaking ([1e04ce7](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/1e04ce715af3575baad3a84a12675b5abfd39435))
+* record hero creation, confirmed departures and personal dungeon progress ([85b235e](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/85b235e511421ec2bccf414e02b4b35ba8795d76))
+
+
+### Fixed
+
+* clear the open SonarCloud issues ([e882270](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/e88227084e07e19d5872b88a70f8434e3a8d9593))
+* **player:** mask hidden hero names and verify leaderboard source facts ([9fd1a7f](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/9fd1a7fd1575ad028d1cfdf5cda6189bafcb9179))
+* **player:** protect hidden hero names and verify ranking sources (lot A) ([6e7b013](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/6e7b01350b61230aa217b5aa422bb711aed6f15d))
+
+
+### Performance
+
+* **matchmaking:** skip the lobby log arguments when information logs are off ([62a2dcc](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/62a2dccc9405d1f307d2361925ec4ad2a993a4d6))
+* **messaging:** skip the consumer log arguments when their level is off ([9884777](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/98847778d98cca0ea32eb9cef43023f1b85e452d))
+* **messaging:** skip the publisher log arguments when information logs are off ([c9ced1f](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/c9ced1fd73c365f989922bc22a219016f662f9fb))
+
+
+### Changed
+
+* **account:** bind the user id header instead of reading the raw request ([7c3e7fa](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/7c3e7fa8062e1906fedd6794751d4299af7720b8))
+* **account:** build the Keycloak base address by interpolation ([4e7564c](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/4e7564c43404790dab82f8d987c795efff76dd1b))
+* **account:** remove the redundant null-forgiving operators ([395c931](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/395c931a85888729658016875666677a0de68ad6))
+* **api:** use the framework constant for the problem details media type ([4a0bc0a](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/4a0bc0ac696ca12ced27fc5d844768db5fdb2bb2))
+* **domain:** make DamageCalculator static ([2a0873d](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/2a0873d08442ef4f4e5d2e72fef71a9b83f30591))
+* **hero:** suppress CA1862 where EF Core cannot translate the comparison ([4a65772](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/4a657723668cd04c82c96dd22381c6afa8ce8102))
+* **hero:** upper-case the searched hero name once, outside the query ([0750963](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/075096312f267648e8dcdb393c215755ad86d97a))
+* **lobby:** group the arguments of a lobby command in a record ([e3c76cd](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/e3c76cde0372df97e089f72b01c55b3094f1ecf1))
+* **matchmaking:** extract the forming of a group from the planner ([fba1687](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/fba168753231a8768f42d1000b30587285235729))
+
 ## [1.15.0](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/v1.14.0...v1.15.0) (2026-12-20)
 
 
