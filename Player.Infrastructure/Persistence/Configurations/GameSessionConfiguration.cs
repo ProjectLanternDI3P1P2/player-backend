@@ -23,6 +23,10 @@ public sealed class GameSessionConfiguration : IEntityTypeConfiguration<GameSess
         builder.Property(x => x.DungeonRunId).HasColumnName("dungeon_run_id");
         builder.Property(x => x.DungeonLevel).HasColumnName("dungeon_level");
         builder.Property(x => x.DungeonSeed).HasColumnName("dungeon_seed").HasMaxLength(128);
+        builder
+            .Property(x => x.TransitionSequence)
+            .HasColumnName("transition_sequence")
+            .HasDefaultValue(0L);
         builder.Property(x => x.ProgressionRecorded).HasColumnName("progression_recorded");
         builder
             .Property(x => x.TerminationReason)

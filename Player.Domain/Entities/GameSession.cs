@@ -26,6 +26,9 @@ public sealed class GameSession
     public Guid? DungeonRunId { get; set; }
     public int? DungeonLevel { get; set; }
     public string? DungeonSeed { get; set; }
+
+    /// <summary>Session-wide order of transitions, including those without an outbox event.</summary>
+    public long TransitionSequence { get; set; }
     public bool ProgressionRecorded { get; set; }
 
     /// <summary>Why the session ended. Null until it reaches a terminal state.</summary>

@@ -96,6 +96,12 @@ namespace Player.Infrastructure.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("termination_reason");
 
+                    b.Property<long>("TransitionSequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("transition_sequence");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CreatorPlayerId");

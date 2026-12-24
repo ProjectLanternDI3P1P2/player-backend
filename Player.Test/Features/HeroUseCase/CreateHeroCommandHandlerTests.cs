@@ -1,7 +1,10 @@
 using FluentAssertions;
+using Google.Protobuf;
+using Leaderboard.Contracts.Collection.V1;
 using Moq;
 using Player.Application.Features.HeroUseCase;
 using Player.Application.Features.HeroUseCase.CreateHero;
+using Player.Application.Statistics;
 using Player.Domain.Entities;
 using Player.Domain.Exceptions;
 using Player.Domain.Repositories;
@@ -38,6 +41,21 @@ public sealed class CreateHeroCommandHandlerTests
                 }
             );
         repository.Verify(x => x.AddHero(It.IsAny<Hero>()), Times.Once);
+        var published = repository
+            .Invocations.SelectMany(call => call.Arguments)
+            .OfType<OutboxMessage>()
+            .Single();
+        published.RoutingKey.Should().Be("player.hero-created.v1");
+        var envelope = GameEventEnvelope.Parser.ParseFrom(published.Body);
+        GameEventContract.Validate(envelope).Should().BeEmpty();
+        envelope.OccurredAt.ToDateTimeOffset().Should().Be(result.CreatedAt);
+        envelope.HeroCreated.Actor.HeroId.Should().Be(result.Id.ToString("D"));
+        envelope.HeroCreated.Actor.PlayerId.Should().Be(playerId.ToString("D"));
+        Guid.Parse(envelope.HeroCreated.HeroClassId).Should().NotBeEmpty();
+        var fields = HeroCreatedFields.Parser.ParseFrom(envelope.HeroCreated.ToByteArray());
+        fields.ClassCode.Should().Be("mage");
+        fields.InitialDungeonLevel.Should().Be(1);
+        System.Text.Encoding.UTF8.GetString(published.Body).Should().NotContain("Merlin");
         repository.Verify(x => x.AddIdempotencyKey(It.IsAny<IdempotencyKey>()), Times.Once);
     }
 
@@ -175,6 +193,7 @@ public sealed class CreateHeroCommandHandlerTests
 
         result.Id.Should().Be(heroId);
         result.AlreadyExists.Should().BeTrue();
+        repository.Verify(x => x.AddOutboxMessage(It.IsAny<OutboxMessage>()), Times.Never);
         repository.Verify(x => x.AddHero(It.IsAny<Hero>()), Times.Never);
     }
 

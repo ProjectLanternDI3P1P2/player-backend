@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Google.Protobuf;
 using Leaderboard.Contracts.Collection.V1;
 using Moq;
 using Player.Application.Features.GameSessionUseCase;
@@ -11,6 +12,7 @@ using Player.Application.Features.GameSessionUseCase.SetReady;
 using Player.Application.Features.GameSessionUseCase.StartSession;
 using Player.Application.Features.GameSessionUseCase.TransferOwnership;
 using Player.Application.Ports;
+using Player.Application.Statistics;
 using Player.Domain.Entities;
 using Player.Domain.Enums;
 using Player.Domain.Exceptions;
@@ -69,16 +71,27 @@ public sealed class LobbyCommandsTests
     {
         Guid runId = StartRun();
         Mock<IDungeonRunAbandoner> dungeon = new();
-        dungeon.Setup(x => x.LeaveRunAsync(_lobby.Id, runId, _secondId, _token)).ReturnsAsync(true);
+        _lobby.LastActiveAt = Now;
+        var effective = Now.AddSeconds(-5);
+        dungeon
+            .Setup(x => x.LeaveRunAsync(_lobby.Id, runId, _secondId, _token))
+            .ReturnsAsync(new DungeonDeparture(true, effective));
 
         GameSessionSnapshot result = await LeaveRun(dungeon, _secondId);
 
         result.Members.Select(member => member.PlayerId).Should().Equal(_ownerId);
         result.State.Should().Be("Active");
-        GameEventEnvelope
-            .Parser.ParseFrom(_outbox.Single().Body)
-            .EventType.Should()
-            .Be("player.game-session-participant-left");
+        await LeaveRun(dungeon, _secondId);
+        dungeon.Verify(x => x.LeaveRunAsync(_lobby.Id, runId, _secondId, _token), Times.Once);
+        var envelope = GameEventEnvelope.Parser.ParseFrom(_outbox.Single().Body);
+        envelope.EventType.Should().Be("player.game-session-participant-left");
+        var fields = ParticipantLeftFields.Parser.ParseFrom(envelope.ParticipantLeft.ToByteArray());
+        fields.Phase.Should().Be("run");
+        fields.RunId.Should().Be(runId.ToString("D"));
+        fields.TransitionSeq.Should().Be(1);
+        envelope.OccurredAt.ToDateTimeOffset().Should().Be(effective);
+        _lobby.LastActiveAt.Should().Be(Now);
+        _lobby.Members.Single(m => m.Hero.PlayerId == _secondId).LeftAt.Should().Be(effective);
     }
 
     [Fact]
@@ -102,6 +115,8 @@ public sealed class LobbyCommandsTests
             .Should()
             .ThrowAsync<ConflictException>();
         _lobby.Members.Should().OnlyContain(member => member.IsPresent);
+        _outbox.Should().BeEmpty();
+        _lobby.TransitionSequence.Should().Be(0);
     }
 
     private Guid StartRun()
@@ -285,6 +300,18 @@ public sealed class LobbyCommandsTests
             .Select(m => GameEventEnvelope.Parser.ParseFrom(m.Body))
             .ToList();
         entries.Should().HaveCount(2);
+        var joins = entries
+            .Select(e =>
+                ParticipantJoinedFields.Parser.ParseFrom(e.ParticipantJoined.ToByteArray())
+            )
+            .ToList();
+        joins.Select(item => item.TransitionSeq).Should().Equal(1UL, 3UL);
+        joins.Should().OnlyContain(item => item.Origin == "manual");
+        var left = GameEventEnvelope.Parser.ParseFrom(_outbox[1].Body).ParticipantLeft;
+        var departure = ParticipantLeftFields.Parser.ParseFrom(left.ToByteArray());
+        departure.Phase.Should().Be("lobby");
+        departure.HasRunId.Should().BeFalse();
+        departure.TransitionSeq.Should().Be(2);
         entries.Select(e => e.MessageId).Should().OnlyHaveUniqueItems();
         entries.Select(e => e.TransactionId).Should().OnlyHaveUniqueItems();
         foreach (var entry in entries)

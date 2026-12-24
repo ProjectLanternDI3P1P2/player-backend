@@ -12,13 +12,15 @@ public interface IDungeonRunAbandoner
 
     /// <summary>Takes a member's heroes out of a run that goes on. False when it has ended.</summary>
     /// <exception cref="Domain.Exceptions.ConflictException">A fight is unresolved.</exception>
-    Task<bool> LeaveRunAsync(
+    Task<DungeonDeparture> LeaveRunAsync(
         Guid sessionId,
         Guid runId,
         Guid playerId,
         CancellationToken cancellationToken
     );
 }
+
+public readonly record struct DungeonDeparture(bool Left, DateTimeOffset? EffectiveAt);
 
 public sealed record DungeonRunStart(
     Guid CommandId,
@@ -27,7 +29,16 @@ public sealed record DungeonRunStart(
     Guid CreatorPlayerId,
     IReadOnlyList<DungeonParticipant> Participants,
     int DungeonLevel,
-    string? Seed
+    string? Seed,
+    IReadOnlyList<DungeonHeroSnapshot>? Roster = null,
+    Guid? MatchmakingGroupId = null
+);
+
+public sealed record DungeonHeroSnapshot(
+    Guid HeroId,
+    string ClassCode,
+    int DungeonLevel,
+    int HeroLevel
 );
 
 public sealed record DungeonRun(Guid Id, string Seed, int DungeonLevel = 1);

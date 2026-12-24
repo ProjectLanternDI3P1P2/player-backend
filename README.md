@@ -199,6 +199,42 @@ The public profile returns 404 for an anonymized account. Its active hero
 list can be empty, and `completedSessionCount` counts distinct sessions with
 status `Completed`, including those played with a hero since deleted.
 
+### Ranking and achievements
+
+Apply `TrackPlayerStatistics` before updating the service. Provision Leaderboard's
+queue for the four `player.events` routes below and deploy its reader before
+publishing progress. Upgrade Dungeon first to capture the full starting roster.
+The [additive fields](Player.Application/Statistics/player_statistics_v1.proto)
+extend the released contracts without changing their field numbers. Replace
+the local fields with the generated types once both packages include them.
+
+| Routing key | Recorded fact |
+| --- | --- |
+| `player.game-session-participant-joined.v1` | `origin` is `manual` or `matchmaking`. The session's `transition_seq` orders joins and departures. Members of the same matchmaking transition share its sequence. Other transitions can produce gaps. |
+| `player.game-session-participant-left.v1` | `phase` is `lobby` or `run`. Only a confirmed run departure includes `run_id`. The transition ID is `transaction_id`. The envelope time is the effective departure stored by Dungeon, with the time of confirmation as fallback for legacy replies. |
+| `player.hero-created.v1` | Creation and the outbox row commit together. The envelope time is the stored creation time. The message ID is the hero ID. The body contains actor IDs, lowercase class code, a stable class UUID and the initial dungeon level. |
+| `player.dungeon-progress-recorded.v1` | A run closure with known starting levels records one decision per starting hero. Reasons are `victory`, `defeat`, `not_winner`, `left` and `abandoned`. Ineligible heroes keep the starting level. The envelope time is the effective end or the local confirmation time for a direct abandonment. |
+
+A launch passes the hero and player IDs, class, XP level, personal dungeon
+level and group origin to Dungeon. Join these fields with the actual run
+difficulty in `DungeonRunStarted`. A level 8 hero with dungeon level 3 can
+play a level 5 run (NG+ 4) and advance to dungeon level 4 after a victory.
+
+#### Import existing heroes
+
+Run `dotnet Player.Presentation.dll --backfill-statistics` once from the deployed
+image with the migration job's configuration. The command applies migrations,
+writes the outbox in batches of 250 heroes and exits. Run a single importer.
+The normal publisher sends the pending events. A rerun skips stored messages,
+including published rows. Preserve the outbox history during this operation.
+
+The import covers undeleted heroes of the three supported classes whose owners
+have not been anonymized. Only dated creations are emitted. The historical
+initial dungeon level is unknown and omitted. Each imported hero also gets a
+`baseline` at observation time with equal before and after levels, explicit
+`eligible=false` and no run or session. Exclude these observations from run
+and victory totals. The importer skips heroes already recorded at creation.
+
 ## Branching flow
 
 ```text

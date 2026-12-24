@@ -1,10 +1,12 @@
 using FluentAssertions;
+using Google.Protobuf;
 using Leaderboard.Contracts.Collection.V1;
 using Moq;
 using Player.Application.Features.MatchmakingUseCase;
 using Player.Application.Features.MatchmakingUseCase.CancelMatchmaking;
 using Player.Application.Features.MatchmakingUseCase.FormMatchmakingGroups;
 using Player.Application.Features.MatchmakingUseCase.StartMatchmaking;
+using Player.Application.Statistics;
 using Player.Domain.Entities;
 using Player.Domain.Enums;
 using Player.Domain.Exceptions;
@@ -227,6 +229,10 @@ public sealed class MatchmakingHandlersTests
             .Should()
             .ContainSingle();
         envelopes.Count(envelope => envelope.ParticipantJoined.IsCreator).Should().Be(1);
+        var fields = envelopes.Select(e =>
+            ParticipantJoinedFields.Parser.ParseFrom(e.ParticipantJoined.ToByteArray())
+        );
+        fields.Should().OnlyContain(f => f.Origin == "matchmaking" && f.TransitionSeq == 1);
         envelopes
             .Select(envelope => envelope.ParticipantJoined.Actor.PlayerId)
             .Should()
