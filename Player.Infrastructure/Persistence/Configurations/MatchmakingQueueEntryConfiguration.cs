@@ -18,6 +18,7 @@ public sealed class MatchmakingQueueEntryConfiguration
         builder
             .Property(x => x.NewGamePlusLevelAtEntry)
             .HasColumnName("new_game_plus_level_at_entry");
+        builder.Property(x => x.RankKnown).HasColumnName("rank_known");
         builder.Property(x => x.RankAtEntry).HasColumnName("rank_at_entry");
         builder.Property(x => x.EnteredAt).HasColumnName("entered_at");
         // A player, and a hero, wait in at most one search.

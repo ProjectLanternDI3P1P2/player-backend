@@ -45,7 +45,7 @@ public sealed class CloseEndedRunCommandHandlerTests
             .Invocations.SelectMany(call => call.Arguments)
             .OfType<OutboxMessage>()
             .Single();
-        var fact = ProgressEnvelope.Parser.ParseFrom(message.Body).DungeonProgressRecorded;
+        var fact = GameEventEnvelope.Parser.ParseFrom(message.Body).DungeonProgressRecorded;
         fact.Eligible.Should().Be(outcome == RunOutcome.Won);
         fact.Reason.Should()
             .Be(
@@ -205,7 +205,7 @@ public sealed class CloseEndedRunCommandHandlerTests
             .Invocations.SelectMany(call => call.Arguments)
             .OfType<OutboxMessage>()
             .Single();
-        var progress = ProgressEnvelope.Parser.ParseFrom(message.Body).DungeonProgressRecorded;
+        var progress = GameEventEnvelope.Parser.ParseFrom(message.Body).DungeonProgressRecorded;
         progress.Reason.Should().Be(left ? "left" : "not_winner");
         progress.Eligible.Should().BeFalse();
     }

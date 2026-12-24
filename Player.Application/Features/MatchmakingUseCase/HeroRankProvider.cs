@@ -9,7 +9,7 @@ namespace Player.Application.Features.MatchmakingUseCase;
 /// </summary>
 public interface IHeroRankProvider
 {
-    Task<int> GetRankAsync(Hero hero, CancellationToken cancellationToken);
+    Task<MatchmakingRank> GetRankAsync(Hero hero, CancellationToken cancellationToken);
 }
 
 /// <summary>How a position in the ranking becomes the number heroes are matched on.</summary>
@@ -40,6 +40,8 @@ public static class HeroRankScale
 /// </summary>
 public sealed class DungeonLevelHeroRankProvider : IHeroRankProvider
 {
-    public Task<int> GetRankAsync(Hero hero, CancellationToken cancellationToken) =>
-        Task.FromResult(hero.DungeonLevel);
+    public Task<MatchmakingRank> GetRankAsync(Hero hero, CancellationToken cancellationToken) =>
+        Task.FromResult(new MatchmakingRank(hero.DungeonLevel, false));
 }
+
+public readonly record struct MatchmakingRank(int Value, bool Known);
