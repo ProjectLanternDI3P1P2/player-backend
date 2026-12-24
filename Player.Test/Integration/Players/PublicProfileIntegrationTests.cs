@@ -212,6 +212,20 @@ public sealed class PublicProfileIntegrationTests(PlayerEndpointFixture fixture)
             DeletedAt = now,
         };
 
+        // A player can leave a lobby and return with another hero. Both membership
+        // rows survive, but the account has completed this session only once.
+        var completed = Session(playerId, aldric.Id, GameSessionStatus.Completed, now);
+        completed.Members.Add(
+            new GameSessionMember
+            {
+                SessionId = completed.Id,
+                HeroId = ghost.Id,
+                MemberStatus = GameSessionMemberStatus.Left,
+                JoinedAt = now.AddMinutes(-40),
+                LeftAt = now.AddMinutes(-35),
+            }
+        );
+
         context.AddRange(
             new PlayerEntity
             {
@@ -226,7 +240,7 @@ public sealed class PublicProfileIntegrationTests(PlayerEndpointFixture fixture)
             heroClass,
             aldric,
             ghost,
-            Session(playerId, aldric.Id, GameSessionStatus.Completed, now),
+            completed,
             Session(playerId, ghost.Id, GameSessionStatus.Completed, now),
             Session(playerId, aldric.Id, GameSessionStatus.Abandoned, now)
         );
