@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using MediatR;
 using Player.Application.Ports;
+using Player.Application.Statistics;
 using Player.Domain.Entities;
 using Player.Domain.Enums;
 using Player.Domain.Exceptions;
@@ -92,7 +93,7 @@ public sealed class StartSessionCommandHandler(
         session.DungeonSeed = run.Seed;
         session.Mode = roster.Length > 1 ? "Party" : "Solo";
         session.StartedAt = now;
-        GameSessionTransitions.Apply(
+        GameSessionTransition transition = GameSessionTransitions.Apply(
             repository,
             session,
             GameSessionStatus.Active,
@@ -100,6 +101,7 @@ public sealed class StartSessionCommandHandler(
             actor: "dungeon",
             now
         );
+        repository.AddOutboxMessage(StatisticsMessages.LobbyClosed(session, transition));
         repository.AddIdempotencyKey(
             new IdempotencyKey
             {

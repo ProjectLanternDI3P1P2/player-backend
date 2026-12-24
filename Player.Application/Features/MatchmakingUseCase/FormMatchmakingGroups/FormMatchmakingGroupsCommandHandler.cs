@@ -1,5 +1,6 @@
 using MediatR;
 using Player.Application.Features.GameSessionUseCase;
+using Player.Application.Statistics;
 using Player.Domain.Entities;
 using Player.Domain.Enums;
 using Player.Domain.Repositories;
@@ -33,6 +34,7 @@ public sealed class FormMatchmakingGroupsCommandHandler(
             {
                 entry.Status = reason;
                 entry.LeftAt = now;
+                matchmaking.AddOutboxMessage(StatisticsMessages.MatchmakingResolved(entry));
             }
             else
             {
@@ -131,6 +133,7 @@ public sealed class FormMatchmakingGroupsCommandHandler(
         );
         foreach (MatchmakingQueueEntry entry in members)
         {
+            matchmaking.AddOutboxMessage(StatisticsMessages.MatchmakingResolved(entry, transition));
             sessions.AddOutboxMessage(
                 LobbyEventMessages.Joined(
                     session,

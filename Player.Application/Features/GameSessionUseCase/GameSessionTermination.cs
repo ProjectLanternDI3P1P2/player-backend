@@ -64,7 +64,16 @@ public static class GameSessionTermination
         if (session.EndedAt is not null)
             return;
 
-        GameSessionTransitions.Move(repository, session, terminalStatus, cause, actor, now);
+        GameSessionTransition transition = GameSessionTransitions.Move(
+            repository,
+            session,
+            terminalStatus,
+            cause,
+            actor,
+            now
+        );
+        if (transition.SourceStatus is GameSessionStatus.Lobby or GameSessionStatus.Pending)
+            repository.AddOutboxMessage(StatisticsMessages.LobbyClosed(session, transition));
         session.TerminationReason = cause;
         session.EndedAt = now;
 
