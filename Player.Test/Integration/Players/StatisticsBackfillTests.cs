@@ -65,11 +65,11 @@ public sealed class StatisticsBackfillTests(PlayerEndpointFixture fixture)
                 messages.Single(m => m.MessageId == dated.Id).Body
             );
             creation.OccurredAt.ToDateTimeOffset().Should().Be(dated.CreatedAt);
-            var fields = HeroCreatedFields.Parser.ParseFrom(creation.HeroCreated.ToByteArray());
+            var fields = creation.HeroCreated;
             fields.HasInitialDungeonLevel.Should().BeFalse();
             var baselines = messages
                 .Where(m => m.RoutingKey == "player.dungeon-progress-recorded.v1")
-                .Select(m => ProgressEnvelope.Parser.ParseFrom(m.Body).DungeonProgressRecorded)
+                .Select(m => GameEventEnvelope.Parser.ParseFrom(m.Body).DungeonProgressRecorded)
                 .ToArray();
             baselines
                 .Select(b => b.HeroId)

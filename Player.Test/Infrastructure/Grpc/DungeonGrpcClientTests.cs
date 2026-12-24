@@ -64,10 +64,10 @@ public sealed class DungeonGrpcClientTests
 
         run.Should().Be(new DungeonRun(runId, "A1B2C3D4E5F6G", 5));
         var wire = (CreateDungeonRunRequest)client.Invocations.Single().Arguments[0]!;
-        var fields = CreateRunFields.Parser.ParseFrom(wire.ToByteArray());
+        var fields = wire;
         fields.Origin.Should().Be("matchmaking");
         fields.MatchmakingGroupId.Should().Be(groupId.ToString("D"));
-        var hero = RunMemberFields.Parser.ParseFrom(wire.Participants[0].ToByteArray());
+        var hero = wire.Participants[0];
         hero.ClassCode.Should().Be("mage");
         hero.DungeonLevelAtStart.Should().Be(3);
         hero.HeroLevelAtStart.Should().Be(8);
@@ -212,11 +212,9 @@ public sealed class DungeonGrpcClientTests
         var response = new LeaveDungeonRunResponse { Left = true };
         if (persisted)
         {
-            var fields = new LeaveRunFields
-            {
-                EffectiveAt = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTimeOffset(time),
-            };
-            response.MergeFrom(fields.ToByteArray());
+            response.EffectiveAt = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTimeOffset(
+                time
+            );
         }
         var client = new Mock<DungeonRunService.DungeonRunServiceClient>(Mock.Of<CallInvoker>());
         client

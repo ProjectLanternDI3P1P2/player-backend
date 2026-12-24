@@ -47,6 +47,7 @@ public sealed class StartMatchmakingCommandHandler(
         if (openSessionId is not null)
             throw new HeroAlreadyInSessionException(hero.Id, openSessionId.Value);
 
+        var rank = await ranks.GetRankAsync(hero, cancellationToken);
         var entry = new MatchmakingQueueEntry
         {
             Id = Guid.NewGuid(),
@@ -57,7 +58,8 @@ public sealed class StartMatchmakingCommandHandler(
                 request.PlayerId,
                 cancellationToken
             ),
-            RankAtEntry = await ranks.GetRankAsync(hero, cancellationToken),
+            RankAtEntry = rank.Value,
+            RankKnown = rank.Known,
             EnteredAt = clock.UtcNow,
         };
         matchmaking.Add(entry);

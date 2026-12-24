@@ -4,12 +4,12 @@ namespace Player.Application.Features.MatchmakingUseCase;
 
 /// <summary>
 /// The number two heroes are compared on to be matched (ADR-GLOB-012): a hero's standing in the
-/// ranking as a **percentile**, 0 for the best hero up to 100 for a hero nobody ranked. The
-/// smaller the distance between two heroes, the closer their level of play.
+/// ranking as a percentile from 0 (first) to 100 (last). Unranked heroes and unavailable
+/// rankings also use 100. MatchmakingRank.Known distinguishes an observed percentile.
 /// </summary>
 public interface IHeroRankProvider
 {
-    Task<int> GetRankAsync(Hero hero, CancellationToken cancellationToken);
+    Task<MatchmakingRank> GetRankAsync(Hero hero, CancellationToken cancellationToken);
 }
 
 /// <summary>How a position in the ranking becomes the number heroes are matched on.</summary>
@@ -40,6 +40,8 @@ public static class HeroRankScale
 /// </summary>
 public sealed class DungeonLevelHeroRankProvider : IHeroRankProvider
 {
-    public Task<int> GetRankAsync(Hero hero, CancellationToken cancellationToken) =>
-        Task.FromResult(hero.DungeonLevel);
+    public Task<MatchmakingRank> GetRankAsync(Hero hero, CancellationToken cancellationToken) =>
+        Task.FromResult(new MatchmakingRank(hero.DungeonLevel, false));
 }
+
+public readonly record struct MatchmakingRank(int Value, bool Known);

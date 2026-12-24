@@ -1,7 +1,6 @@
 using Google.Protobuf;
 using Google.Protobuf.WellKnownTypes;
 using Leaderboard.Contracts.Collection.V1;
-using Player.Application.Statistics;
 using Player.Domain.Entities;
 
 namespace Player.Application.Features.GameSessionUseCase;
@@ -73,23 +72,15 @@ internal static class LobbyEventMessages
         setPayload(envelope);
         if (envelope.ParticipantJoined is { } joined)
         {
-            var fields = new ParticipantJoinedFields
-            {
-                TransitionSeq = (ulong)session.TransitionSequence,
-                Origin = session.MatchmakingGroupId.HasValue ? "matchmaking" : "manual",
-            };
-            joined.MergeFrom(fields.ToByteArray());
+            joined.TransitionSeq = checked((ulong)session.TransitionSequence);
+            joined.Origin = session.MatchmakingGroupId.HasValue ? "matchmaking" : "manual";
         }
         else if (envelope.ParticipantLeft is { } left)
         {
-            var fields = new ParticipantLeftFields
-            {
-                TransitionSeq = (ulong)session.TransitionSequence,
-                Phase = session.DungeonRunId.HasValue ? "run" : "lobby",
-            };
+            left.TransitionSeq = checked((ulong)session.TransitionSequence);
+            left.Phase = session.DungeonRunId.HasValue ? "run" : "lobby";
             if (session.DungeonRunId is { } runId)
-                fields.RunId = runId.ToString("D");
-            left.MergeFrom(fields.ToByteArray());
+                left.RunId = runId.ToString("D");
         }
         IReadOnlyList<string> errors = GameEventContract.Validate(envelope);
         if (errors.Count != 0)

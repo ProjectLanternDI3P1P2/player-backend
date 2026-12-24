@@ -84,6 +84,7 @@ public sealed class PlayerHeroGrpcIntegrationTests(PlayerEndpointFixture fixture
 
         var profile = await Read(subject, heroId);
         profile.IsOwner.Should().BeTrue();
+        profile.PlayerId.Should().NotBeNullOrEmpty();
         profile.Level.Should().Be(1);
         profile.ClassTags.Should().Equal($"hero-grpc-{heroId:N}");
         (await Read("other", heroId)).Should().Be(new GetOwnedHeroReply());

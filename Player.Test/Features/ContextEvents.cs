@@ -30,8 +30,11 @@ internal static class ContextEvents
             .Be(message.OccurredAt.UtcTicks / TimeSpan.TicksPerMicrosecond);
         envelope.EventVersion.Should().Be(1);
         envelope.EnvelopeVersion.Should().Be(1);
-        var context = ContextEnvelope.Parser.ParseFrom(message.Body).ContextRecord;
-        var record = JsonSerializer.Deserialize<JsonElement>(context.RecordJson);
+        envelope.ContextRecord.Should().BeNull();
+        GameEventContract.Validate(envelope).Should().BeEmpty();
+        var record = JsonSerializer.Deserialize<JsonElement>(
+            CollectionRecords.WriteContext(envelope.TypedContext)
+        );
         record.GetProperty("event").GetString().Should().Be(code);
         return record;
     }

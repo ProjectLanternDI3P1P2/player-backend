@@ -53,8 +53,8 @@ public sealed class CreateHeroCommandHandlerTests
         envelope.OccurredAt.ToDateTimeOffset().Should().Be(result.CreatedAt);
         envelope.HeroCreated.Actor.HeroId.Should().Be(result.Id.ToString("D"));
         envelope.HeroCreated.Actor.PlayerId.Should().Be(playerId.ToString("D"));
-        Guid.Parse(envelope.HeroCreated.HeroClassId).Should().NotBeEmpty();
-        var fields = HeroCreatedFields.Parser.ParseFrom(envelope.HeroCreated.ToByteArray());
+        envelope.HeroCreated.HasHeroClassId.Should().BeFalse();
+        var fields = envelope.HeroCreated;
         fields.ClassCode.Should().Be("mage");
         fields.InitialDungeonLevel.Should().Be(1);
         System.Text.Encoding.UTF8.GetString(published.Body).Should().NotContain("Merlin");

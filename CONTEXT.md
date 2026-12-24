@@ -78,6 +78,10 @@ one of their heroes returns `409`. Close or abandon it explicitly before retryin
 
 Player anonymizes the player and hero profiles and keeps their historical IDs.
 It clears the hero selection, matchmaking entries and command replay keys.
+An unresolved search gets the ordinary P11 cancellation before the queue is
+cleared. Previously resolved tickets keep their original decision. P11
+contains no account name, public handle, identity-provider subject field
+or account deletion reason.
 The same transaction adds one `player.account-deleted.v1` fact to the outbox.
 Keycloak deletion is then attempted; a confirmed removal or an already missing
 identity yields `204`. On a temporary Keycloak outage the endpoint returns `503`
