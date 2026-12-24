@@ -27,13 +27,15 @@ public sealed class StartSessionCommandHandler(
         string fingerprint = Fingerprint(request.SessionId);
         LobbyCommandPreparation preparation = await LobbyCommandPreparation.CreateAsync(
             repository,
-            request.IdempotencyKey,
-            request.PlayerId,
-            request.SessionId,
-            Scope,
-            fingerprint,
-            "Only the lobby owner can start this session.",
-            "This session is no longer ready to start.",
+            new LobbyCommandRequest(
+                request.IdempotencyKey,
+                request.PlayerId,
+                request.SessionId,
+                Scope,
+                fingerprint,
+                "Only the lobby owner can start this session.",
+                "This session is no longer ready to start."
+            ),
             cancellationToken
         );
         if (preparation.ExistingSnapshot is not null)

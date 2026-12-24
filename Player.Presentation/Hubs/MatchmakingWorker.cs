@@ -50,11 +50,14 @@ public sealed class MatchmakingWorker(
 
         foreach (FormedMatch match in matches)
         {
-            logger.LogInformation(
-                "Matchmaking formed lobby {SessionId} for {PlayerCount} player(s).",
-                match.SessionId,
-                match.PlayerIds.Count
-            );
+            if (logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogInformation(
+                    "Matchmaking formed lobby {SessionId} for {PlayerCount} player(s).",
+                    match.SessionId,
+                    match.PlayerIds.Count
+                );
+            }
             foreach (Guid playerId in match.PlayerIds)
             {
                 await hub

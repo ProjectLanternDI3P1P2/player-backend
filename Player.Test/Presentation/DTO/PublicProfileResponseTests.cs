@@ -50,10 +50,7 @@ public sealed class PublicProfileResponseTests
             new PublicProfileCountersResponse(1, 11, 0)
         );
 
-        string json = JsonSerializer.Serialize(
-            response,
-            new JsonSerializerOptions(JsonSerializerDefaults.Web)
-        );
+        string json = JsonSerializer.Serialize(response, JsonSerializerOptions.Web);
         using JsonDocument document = JsonDocument.Parse(json);
 
         document

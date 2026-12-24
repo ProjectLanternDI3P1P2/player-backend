@@ -40,19 +40,7 @@ public static class MatchmakingPlanner
 
             TimeSpan waited = now - seed.EnteredAt;
             int gap = AcceptedGap(waited, rules);
-            List<MatchmakingTicket> group = [seed];
-            IEnumerable<MatchmakingTicket> candidates = queue
-                .Where(ticket => ticket != seed && !taken.Contains(ticket.EntryId))
-                .Where(ticket => ticket.PlayerId != seed.PlayerId)
-                .OrderBy(ticket => Math.Abs(ticket.Rank - seed.Rank))
-                .ThenBy(ticket => ticket.EnteredAt);
-            foreach (MatchmakingTicket candidate in candidates)
-            {
-                if (group.Count >= rules.TargetSize)
-                    break;
-                if (group.All(member => Compatible(member, candidate, gap)))
-                    group.Add(candidate);
-            }
+            List<MatchmakingTicket> group = GroupAround(seed, queue, taken, gap, rules.TargetSize);
 
             bool full = group.Count >= rules.TargetSize;
             bool patientEnough =
@@ -67,6 +55,32 @@ public static class MatchmakingPlanner
         }
 
         return groups;
+    }
+
+    /// <summary>The seed and the closest ranks compatible with everyone already in the group.</summary>
+    private static List<MatchmakingTicket> GroupAround(
+        MatchmakingTicket seed,
+        List<MatchmakingTicket> queue,
+        HashSet<Guid> taken,
+        int gap,
+        int targetSize
+    )
+    {
+        List<MatchmakingTicket> group = [seed];
+        IEnumerable<MatchmakingTicket> candidates = queue
+            .Where(ticket => ticket != seed && !taken.Contains(ticket.EntryId))
+            .Where(ticket => ticket.PlayerId != seed.PlayerId)
+            .OrderBy(ticket => Math.Abs(ticket.Rank - seed.Rank))
+            .ThenBy(ticket => ticket.EnteredAt);
+        foreach (MatchmakingTicket candidate in candidates)
+        {
+            if (group.Count >= targetSize)
+                break;
+            if (group.All(member => Compatible(member, candidate, gap)))
+                group.Add(candidate);
+        }
+
+        return group;
     }
 
     public static int AcceptedGap(TimeSpan waited, MatchmakingRules rules)

@@ -23,13 +23,15 @@ public sealed class ChangeSessionHeroCommandHandler(IGameSessionRepository repos
         string fingerprint = Fingerprint(request.SessionId, request.HeroId);
         LobbyCommandPreparation preparation = await LobbyCommandPreparation.CreateAsync(
             repository,
-            request.IdempotencyKey,
-            request.PlayerId,
-            request.SessionId,
-            Scope,
-            fingerprint,
-            "You are not in this lobby.",
-            "The roster is locked after the run starts.",
+            new LobbyCommandRequest(
+                request.IdempotencyKey,
+                request.PlayerId,
+                request.SessionId,
+                Scope,
+                fingerprint,
+                "You are not in this lobby.",
+                "The roster is locked after the run starts."
+            ),
             cancellationToken,
             ownerOnly: false
         );

@@ -21,13 +21,15 @@ public sealed class TransferOwnershipCommandHandler(IGameSessionRepository repos
         );
         LobbyCommandPreparation preparation = await LobbyCommandPreparation.CreateAsync(
             repository,
-            request.IdempotencyKey,
-            request.PlayerId,
-            request.SessionId,
-            Scope,
-            fingerprint,
-            "Only the lobby owner can give the lobby away.",
-            "The roster is locked after the run starts.",
+            new LobbyCommandRequest(
+                request.IdempotencyKey,
+                request.PlayerId,
+                request.SessionId,
+                Scope,
+                fingerprint,
+                "Only the lobby owner can give the lobby away.",
+                "The roster is locked after the run starts."
+            ),
             cancellationToken
         );
         if (preparation.ExistingSnapshot is not null)

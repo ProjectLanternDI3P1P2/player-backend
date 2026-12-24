@@ -110,11 +110,14 @@ public abstract class GameEventConsumer(
         ICommand? command = delivery.RoutingKey == routingKey ? decode(delivery.Body) : null;
         if (command is null)
         {
-            logger.LogError(
-                "Dropped invalid {RoutingKey} message {MessageId}",
-                routingKey,
-                delivery.BasicProperties.MessageId
-            );
+            if (logger.IsEnabled(LogLevel.Error))
+            {
+                logger.LogError(
+                    "Dropped invalid {RoutingKey} message {MessageId}",
+                    routingKey,
+                    delivery.BasicProperties.MessageId
+                );
+            }
             await channel.BasicNackAsync(delivery.DeliveryTag, false, false, stoppingToken);
             return;
         }
@@ -126,11 +129,14 @@ public abstract class GameEventConsumer(
                 .ServiceProvider.GetRequiredService<IMediator>()
                 .Send(command, stoppingToken);
             await channel.BasicAckAsync(delivery.DeliveryTag, false, stoppingToken);
-            logger.LogInformation(
-                "Handled {RoutingKey} message {MessageId}",
-                routingKey,
-                delivery.BasicProperties.MessageId
-            );
+            if (logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogInformation(
+                    "Handled {RoutingKey} message {MessageId}",
+                    routingKey,
+                    delivery.BasicProperties.MessageId
+                );
+            }
         }
         catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
         {
