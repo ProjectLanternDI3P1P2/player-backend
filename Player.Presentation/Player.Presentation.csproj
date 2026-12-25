@@ -10,7 +10,6 @@
 
   <ItemGroup>
     <PackageReference Include="Grpc.AspNetCore" Version="2.85.0" />
-    <PackageReference Include="Reward.Contracts" Version="10.0.0" />
     <PackageReference Include="Grpc.Tools" Version="2.86.0" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" Version="10.0.16" />
@@ -27,5 +26,9 @@
     <ProjectReference Include="..\Player.Contracts\Player.Contracts.csproj" />
     <ProjectReference Include="..\Player.Application\Player.Application.csproj" />
     <ProjectReference Include="..\Player.Infrastructure\Player.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="LanternContracts">
+    <PackageReference Include="Reward.Contracts" Version="[10.0.0]" />
   </ItemGroup>
 </Project>
