@@ -24,16 +24,10 @@ public static partial class StatisticsMessages
                 HeroId = hero.Id.ToString("D"),
                 PlayerId = hero.PlayerId.ToString("D"),
             },
-            // Player identifies classes by code. Keep the legacy UUID stable across players.
-            HeroClassId = StableId($"player.hero-class:{code}").ToString("D"),
+            ClassCode = code,
         };
-        var fields = new HeroCreatedFields { ClassCode = code };
         if (initialDungeonLevel is { } level)
-            fields.InitialDungeonLevel = checked((uint)level);
-        envelope.HeroCreated.MergeFrom(fields.ToByteArray());
-        IReadOnlyList<string> errors = GameEventContract.Validate(envelope);
-        if (errors.Count != 0)
-            throw new InvalidOperationException(string.Join(" ", errors));
+            envelope.HeroCreated.InitialDungeonLevel = checked((uint)level);
         return Serialize(envelope);
     }
 
@@ -111,10 +105,7 @@ public static partial class StatisticsMessages
         );
         if (sessionId.HasValue)
             envelope.CorrelationId = sessionId.Value.ToString("D");
-        // Leaderboard.Contracts 4 preserves the new oneof field as unknown bytes.
-        envelope.MergeFrom(
-            new ProgressEnvelope { DungeonProgressRecorded = progress }.ToByteArray()
-        );
+        envelope.DungeonProgressRecorded = progress;
         return Serialize(envelope);
     }
 
@@ -135,8 +126,12 @@ public static partial class StatisticsMessages
             OccurredAt = Timestamp.FromDateTimeOffset(occurredAt),
         };
 
-    private static OutboxMessage Serialize(GameEventEnvelope envelope) =>
-        new()
+    private static OutboxMessage Serialize(GameEventEnvelope envelope)
+    {
+        var errors = GameEventContract.Validate(envelope);
+        if (errors.Count != 0)
+            throw new InvalidOperationException(string.Join(" ", errors));
+        return new()
         {
             MessageId = Guid.Parse(envelope.MessageId),
             TransactionId = Guid.Parse(envelope.TransactionId),
@@ -144,4 +139,5 @@ public static partial class StatisticsMessages
             OccurredAt = envelope.OccurredAt.ToDateTimeOffset(),
             Body = envelope.ToByteArray(),
         };
+    }
 }

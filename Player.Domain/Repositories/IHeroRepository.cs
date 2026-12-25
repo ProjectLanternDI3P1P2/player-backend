@@ -39,7 +39,14 @@ public interface IHeroRepository
     Task<HeroClass?> GetHeroClassAsync(string classCode, CancellationToken cancellationToken);
     Task<Skill?> GetFirstSkillAsync(string classCode, CancellationToken cancellationToken);
     Task<int> CountActiveHeroesAsync(Guid playerId, CancellationToken cancellationToken);
-    Task<bool> HeroNameExistsAsync(Guid playerId, string name, CancellationToken cancellationToken);
+
+    /// <summary>Ignores case and deleted heroes, and the hero being renamed when there is one.</summary>
+    Task<bool> HeroNameExistsAsync(
+        Guid playerId,
+        string name,
+        Guid? exceptHeroId,
+        CancellationToken cancellationToken
+    );
     void AddHero(Hero hero);
     void AddOutboxMessage(OutboxMessage message);
     void AddIdempotencyKey(IdempotencyKey idempotencyKey);

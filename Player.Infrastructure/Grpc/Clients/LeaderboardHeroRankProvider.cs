@@ -1,10 +1,10 @@
 using Grpc.Core;
+using Leaderboard.Contracts.V1;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Player.Application.Features.MatchmakingUseCase;
 using Player.Domain.Entities;
 using Player.Infrastructure.Grpc.Configuration;
-using Player.Infrastructure.Grpc.Rank.V1;
 
 namespace Player.Infrastructure.Grpc.Clients;
 
@@ -19,7 +19,7 @@ public sealed class LeaderboardHeroRankProvider(
     ILogger<LeaderboardHeroRankProvider> logger
 ) : IHeroRankProvider
 {
-    public async Task<int> GetRankAsync(Hero hero, CancellationToken cancellationToken)
+    public async Task<MatchmakingRank> GetRankAsync(Hero hero, CancellationToken cancellationToken)
     {
         try
         {
@@ -30,7 +30,10 @@ public sealed class LeaderboardHeroRankProvider(
                     cancellationToken: cancellationToken
                 )
             );
-            return HeroRankScale.Percentile(reply.Ranked ? reply.Rank : null, reply.RankedHeroes);
+            return new MatchmakingRank(
+                HeroRankScale.Percentile(reply.Ranked ? reply.Rank : null, reply.RankedHeroes),
+                reply.Ranked && reply.Rank > 0 && reply.RankedHeroes > 0
+            );
         }
         catch (RpcException exception)
             when (exception.StatusCode
@@ -46,7 +49,7 @@ public sealed class LeaderboardHeroRankProvider(
                 "Leaderboard could not rank hero {HeroId}; it counts as unranked.",
                 hero.Id
             );
-            return HeroRankScale.Unranked;
+            return new MatchmakingRank(HeroRankScale.Unranked, false);
         }
     }
 }

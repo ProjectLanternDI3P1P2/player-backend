@@ -5,7 +5,7 @@ using Reward.Contracts.V1;
 
 namespace Player.Presentation.Grpc.Services;
 
-/// <summary>Reward receives the level and class only for the caller's own active hero.</summary>
+/// <summary>Reward checks run participation or reads the owner ID, level and class of the caller's active hero.</summary>
 public sealed class RewardPlayerGrpcService(PlayerDbContext db)
     : RewardPlayerService.RewardPlayerServiceBase
 {
@@ -64,7 +64,12 @@ public sealed class RewardPlayerGrpcService(PlayerDbContext db)
                 && h.Player.AnonymizedAt == null
                 && h.Player.AccountStatus == "Active"
             )
-            .Select(h => new { h.Level, h.ClassCode })
+            .Select(h => new
+            {
+                h.Level,
+                h.ClassCode,
+                h.PlayerId,
+            })
             .SingleOrDefaultAsync(context.CancellationToken);
 
         return hero is null
@@ -72,6 +77,7 @@ public sealed class RewardPlayerGrpcService(PlayerDbContext db)
             : new GetOwnedHeroReply
             {
                 IsOwner = true,
+                PlayerId = hero.PlayerId.ToString("D"),
                 Level = hero.Level,
                 ClassTags = { hero.ClassCode },
             };

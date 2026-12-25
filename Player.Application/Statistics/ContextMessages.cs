@@ -1,6 +1,5 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using Google.Protobuf;
+using Google.Protobuf.WellKnownTypes;
+using Leaderboard.Contracts.Collection.V1;
 using Player.Domain.Entities;
 using Player.Domain.Enums;
 
@@ -8,12 +7,6 @@ namespace Player.Application.Statistics;
 
 public static partial class StatisticsMessages
 {
-    private static readonly JsonSerializerOptions ContextJson = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-    };
-
     // The party is the one still present at the decision, before terminal
     // transitions release its heroes. An empty lobby still has a closure.
     public static OutboxMessage LobbyClosed(GameSession session, GameSessionTransition transition)
@@ -29,25 +22,32 @@ public static partial class StatisticsMessages
                 "A lobby needs a confirmed run or terminal decision."
             ),
         };
+        var closed = new P08Record
+        {
+            GameSessionId = session.Id.ToString("D"),
+            ClosedAt = Timestamp.FromDateTimeOffset(transition.OccurredAt),
+            Outcome = outcome,
+            TransitionSeq = checked((ulong)session.TransitionSequence),
+        };
+        if (outcome == "started")
+            closed.RunId = session.DungeonRunId!.Value.ToString("D");
+        closed.Participants.AddRange(
+            session
+                .Members.Where(member => member.IsPresent)
+                .OrderBy(member => member.HeroId)
+                .Select(member => new LobbyMember
+                {
+                    PlayerId = member.Hero.PlayerId.ToString("D"),
+                    HeroId = member.HeroId.ToString("D"),
+                })
+        );
         return Context(
             "player.lobby-closed",
             session.Id,
             transition.Id,
             session.Id,
             transition.OccurredAt,
-            new
-            {
-                Event = "P08",
-                GameSessionId = session.Id,
-                ClosedAt = transition.OccurredAt.ToUniversalTime(),
-                Outcome = outcome,
-                RunId = outcome == "started" ? session.DungeonRunId : null,
-                TransitionSeq = session.TransitionSequence,
-                Participants = session
-                    .Members.Where(member => member.IsPresent)
-                    .OrderBy(member => member.HeroId)
-                    .Select(member => new { member.Hero.PlayerId, member.HeroId }),
-            }
+            new TypedContext { P08 = closed }
         );
     }
 
@@ -64,26 +64,35 @@ public static partial class StatisticsMessages
             transition.Id,
             session.Id,
             transition.OccurredAt,
-            new
+            new TypedContext
             {
-                Event = "P15",
-                GameSessionId = session.Id,
-                PlayerId = playerId,
-                PreviousHeroId = previousHeroId,
-                HeroId = heroId,
-                ChangedAt = transition.OccurredAt.ToUniversalTime(),
-                TransitionSeq = session.TransitionSequence,
+                P15 = new P15Record
+                {
+                    GameSessionId = session.Id.ToString("D"),
+                    PlayerId = playerId.ToString("D"),
+                    PreviousHeroId = previousHeroId.ToString("D"),
+                    HeroId = heroId.ToString("D"),
+                    ChangedAt = Timestamp.FromDateTimeOffset(transition.OccurredAt),
+                    TransitionSeq = checked((ulong)session.TransitionSequence),
+                },
             }
         );
+
+    // Account deletion removes the queue row outright. Leave the tracked row
+    // untouched so EF never attempts an update after the bulk delete.
+    public static OutboxMessage CancelledBeforeErasure(
+        MatchmakingQueueEntry waiting,
+        DateTimeOffset resolvedAt
+    ) =>
+        waiting.Status == MatchmakingQueueStatus.Waiting
+            ? QueueResolution(waiting, resolvedAt, "cancelled", null)
+            : throw new InvalidOperationException("Only a pending search can be cancelled.");
 
     public static OutboxMessage MatchmakingResolved(
         MatchmakingQueueEntry entry,
         GameSessionTransition? formed = null
     )
     {
-        if (entry.LeftAt is not { } resolvedAt || resolvedAt < entry.EnteredAt)
-            throw new InvalidOperationException("A queue resolution must follow entry.");
-
         string outcome = entry.Status switch
         {
             MatchmakingQueueStatus.Matched when formed is not null && entry.GroupId.HasValue =>
@@ -92,47 +101,57 @@ public static partial class StatisticsMessages
             MatchmakingQueueStatus.Cancelled => "cancelled",
             _ => throw new InvalidOperationException("The queue decision is incomplete."),
         };
+        return QueueResolution(entry, entry.LeftAt, outcome, formed);
+    }
+
+    private static OutboxMessage QueueResolution(
+        MatchmakingQueueEntry entry,
+        DateTimeOffset? leftAt,
+        string outcome,
+        GameSessionTransition? formed
+    )
+    {
+        if (leftAt is not { } resolvedAt || resolvedAt < entry.EnteredAt)
+            throw new InvalidOperationException("A queue resolution must follow entry.");
+        var resolved = new P11Record
+        {
+            QueueEntryId = entry.Id.ToString("D"),
+            PlayerId = entry.PlayerId.ToString("D"),
+            HeroId = entry.HeroId.ToString("D"),
+            EnteredAt = Timestamp.FromDateTimeOffset(entry.EnteredAt),
+            ResolvedAt = Timestamp.FromDateTimeOffset(resolvedAt),
+            Outcome = outcome,
+            RankAtEntry = checked((uint)entry.RankAtEntry),
+        };
+        if (entry.RankKnown is { } known)
+            resolved.RankKnown = known;
+        if (formed is not null && entry.GroupId is { } group)
+        {
+            resolved.GameSessionId = formed.SessionId.ToString("D");
+            resolved.GroupId = group.ToString("D");
+        }
         return Context(
             "player.matchmaking-entry-resolved",
             entry.Id,
             formed?.Id ?? entry.Id,
             formed?.SessionId ?? entry.Id,
             resolvedAt,
-            new
-            {
-                Event = "P11",
-                QueueEntryId = entry.Id,
-                entry.PlayerId,
-                entry.HeroId,
-                EnteredAt = entry.EnteredAt.ToUniversalTime(),
-                ResolvedAt = resolvedAt.ToUniversalTime(),
-                Outcome = outcome,
-                entry.RankAtEntry,
-                entry.GroupId,
-                GameSessionId = formed?.SessionId,
-            }
+            new TypedContext { P11 = resolved }
         );
     }
 
-    private static OutboxMessage Context<T>(
+    private static OutboxMessage Context(
         string eventType,
         Guid factId,
         Guid transactionId,
         Guid correlationId,
         DateTimeOffset at,
-        T record
+        TypedContext record
     )
     {
         var envelope = Header(eventType, StableId($"{eventType}:{factId:D}"), transactionId, at);
         envelope.CorrelationId = correlationId.ToString("D");
-        var extension = new ContextEnvelope
-        {
-            ContextRecord = new ContextRecord
-            {
-                RecordJson = JsonSerializer.Serialize(record, ContextJson),
-            },
-        };
-        envelope.MergeFrom(extension.ToByteArray());
+        envelope.TypedContext = record;
         return Serialize(envelope);
     }
 }

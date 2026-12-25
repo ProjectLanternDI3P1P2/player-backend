@@ -10,6 +10,7 @@ public sealed class MatchmakingQueueEntry
     public int NewGamePlusLevelAtEntry { get; set; }
 
     /// <summary>The hero's rank when the search began: the number players are matched on.</summary>
+    public bool? RankKnown { get; set; }
     public int RankAtEntry { get; set; }
     public DateTimeOffset EnteredAt { get; set; }
     public DateTimeOffset? LeftAt { get; set; }

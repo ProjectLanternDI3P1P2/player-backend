@@ -59,7 +59,12 @@ public sealed class DeleteHeroCommandHandlerTests
     {
         SetupPlayer();
         Hero hero = SetupHero();
-        Hero teammate = new() { Id = Guid.NewGuid(), Name = "Teammate" };
+        Hero teammate = new()
+        {
+            Id = Guid.NewGuid(),
+            PlayerId = Guid.NewGuid(),
+            Name = "Teammate",
+        };
         GameSession lobby = Session(GameSessionStatus.Lobby, hero, teammate);
         SetupOpenSessions(lobby);
 

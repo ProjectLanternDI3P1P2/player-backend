@@ -148,6 +148,7 @@ public sealed class HeroRepository(PlayerDbContext dbContext) : IHeroRepository
     public Task<bool> HeroNameExistsAsync(
         Guid playerId,
         string name,
+        Guid? exceptHeroId,
         CancellationToken cancellationToken
     )
     {
@@ -155,7 +156,11 @@ public sealed class HeroRepository(PlayerDbContext dbContext) : IHeroRepository
         // EF Core cannot translate string.Equals with a StringComparison to SQL.
 #pragma warning disable CA1862
         return dbContext.Heroes.AnyAsync(
-            x => x.PlayerId == playerId && !x.IsDeleted && x.Name.ToUpper() == upperName,
+            x =>
+                x.PlayerId == playerId
+                && !x.IsDeleted
+                && x.Id != exceptHeroId
+                && x.Name.ToUpper() == upperName,
             cancellationToken
         );
 #pragma warning restore CA1862
