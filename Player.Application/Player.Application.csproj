@@ -7,7 +7,6 @@
 
   <ItemGroup>
     <PackageReference Include="Google.Protobuf" Version="3.37.0" />
-    <PackageReference Include="Leaderboard.Contracts" Version="[6.0.0]" />
     <PackageReference Include="FluentValidation" Version="12.2.0" />
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
     <PackageReference Include="MediatR" Version="15.0.0" />
@@ -23,5 +22,9 @@
     <Content Include="..\.dockerignore">
       <Link>.dockerignore</Link>
     </Content>
+  </ItemGroup>
+
+  <ItemGroup Label="LanternContracts">
+    <PackageReference Include="Leaderboard.Contracts" Version="[6.0.0]" />
   </ItemGroup>
 </Project>
