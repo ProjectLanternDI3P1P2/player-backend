@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.17.0](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/v1.16.0...v1.17.0) (2026-12-25)
+
+
+### Added
+
+* **contracts:** automate contract updates and verify releases in player ([23ed146](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/23ed14638763ffb9521e55b70a06cd8db0d2bb9f))
+* **contracts:** automatiser le cycle des contrats de player ([9dda171](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/9dda171716bd063775fdd792d7eb087a8a12b711))
+* **player:** let a player rename a hero ([f11c558](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/f11c558b8ac5e8f65ede31e7ac654e1bcb15f287))
+
+
+### Fixed
+
+* **ci:** allow GitHub to validate the shared contract maintenance jobs ([661ebff](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/661ebff53227b7af39645c5daead157c7dac52bf))
+* **ci:** unblock contract dependency updates on dev ([252c5e8](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/252c5e84c1aea8f40bd13855d4a0e9bfd8a0224f))
+* **deps:** promote stable contracts to main (9556be3929) ([882b7ce](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/882b7ce9a6513e61a14c2dfd75c9e5a033824ae8))
+* **deps:** promote stable contracts to main (9556be3929) ([08dc79a](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/08dc79a04a70d69a2a56dee094e8080865a74e35))
+* **player:** publish typed statistics and preserve rank availability ([b58f486](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/b58f486b9a20909bb9c4788e6edbb8c30eab42b4))
+* **player:** refresh the lobby roster when a hero is renamed ([bd4a849](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/bd4a849dd6ed83bb88c7808f91603a37d19f58ba))
+* **player:** resolve pending matchmaking when anonymizing an account ([b9ce1b4](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/b9ce1b433db9576d5cd9f8b8a98ca0a49826b36d))
+* **statistics:** use generated contracts and preserve matchmaking rank availability ([faa0fe4](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/faa0fe460d4fc73167f7061608c75574e1cc9dd7))
+
 ## [1.16.0](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/v1.15.0...v1.16.0) (2026-12-24)
 
 
