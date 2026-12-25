@@ -29,6 +29,6 @@
   </ItemGroup>
 
   <ItemGroup Label="LanternContracts">
-    <PackageReference Include="Reward.Contracts" Version="[10.0.0]" />
+    <PackageReference Include="Reward.Contracts" Version="[13.0.0]" />
   </ItemGroup>
 </Project>
