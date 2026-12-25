@@ -13,7 +13,7 @@ RUN dotnet pack Leaderboard.Contracts/Leaderboard.Contracts.csproj --configurati
 FROM --platform=${DOTNET_SDK_PLATFORM} mcr.microsoft.com/dotnet/sdk:10.0 AS reward-package
 WORKDIR /contracts
 COPY --from=reward-contracts . .
-RUN dotnet pack Reward.Contracts/Reward.Contracts.csproj --configuration Release --output /local-packages -p:PackageVersion=12.1.0-e.1
+RUN dotnet pack Reward.Contracts/Reward.Contracts.csproj --configuration Release --output /local-packages
 
 FROM --platform=${DOTNET_SDK_PLATFORM} mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
