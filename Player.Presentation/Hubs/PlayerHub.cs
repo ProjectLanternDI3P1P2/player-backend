@@ -17,11 +17,16 @@ using Player.Application.Features.MatchmakingUseCase.CancelMatchmaking;
 using Player.Application.Features.MatchmakingUseCase.GetMatchmakingStatus;
 using Player.Application.Features.MatchmakingUseCase.StartMatchmaking;
 using Player.Presentation.Authentication;
+using Player.Presentation.Grpc.Clients;
 
 namespace Player.Presentation.Hubs;
 
 /// <summary>Gameplay boundary for Player-owned lobbies and game sessions.</summary>
-public sealed class PlayerHub(ISender sender, ICurrentPlayerResolver currentPlayer) : HubBase
+public sealed class PlayerHub(
+    ISender sender,
+    ICurrentPlayerResolver currentPlayer,
+    LobbyEquipmentReader? equipment = null
+) : HubBase
 {
     public async Task<SessionCommandAcknowledgement> CreateSoloLobby(CreateSoloLobbyRequest command)
     {
@@ -48,6 +53,17 @@ public sealed class PlayerHub(ISender sender, ICurrentPlayerResolver currentPlay
             new GetSessionSnapshotQuery(playerId, request.SessionId),
             Context.ConnectionAborted
         );
+        if (request.IncludeEquipment && equipment is not null && session.State == "Lobby")
+        {
+            session = session with
+            {
+                Members = await Task.WhenAll(
+                    session.Members.Select(hero =>
+                        equipment.ReadAsync(hero, Context.ConnectionAborted)
+                    )
+                ),
+            };
+        }
         await AddCallerToGroupAsync(GroupName(session.SessionId));
         return SessionCommandAcknowledgement.Approve(session);
     }
@@ -310,7 +326,7 @@ public sealed record MatchmakingAcknowledgement(bool Accepted, MatchmakingStatus
 /// <summary>Pushed to <c>player:{id}</c> when the matchmaker formed the player's lobby.</summary>
 public sealed record MatchFound(Guid SessionId);
 
-public sealed record SessionSnapshotRequest(Guid SessionId);
+public sealed record SessionSnapshotRequest(Guid SessionId, bool IncludeEquipment = false);
 
 public sealed record SessionCommandAcknowledgement(bool Accepted, SessionStateChanged? Session)
 {

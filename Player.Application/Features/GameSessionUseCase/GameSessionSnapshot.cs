@@ -1,3 +1,4 @@
+using Player.Application.Features.HeroUseCase;
 using Player.Domain.Entities;
 using Player.Domain.Enums;
 
@@ -64,6 +65,9 @@ public sealed record SessionHero(
     bool IsReady = false
 )
 {
+    public HeroAppearance? Appearance { get; init; }
+    public IReadOnlyList<SessionEquipmentItem>? Equipment { get; init; }
+
     public static SessionHero From(GameSessionMember member, Guid ownerPlayerId) =>
         new(
             member.Hero.Id,
@@ -74,5 +78,10 @@ public sealed record SessionHero(
             member.Hero.PlayerId,
             member.Hero.PlayerId == ownerPlayerId,
             member.IsReady
-        );
+        )
+        {
+            Appearance = HeroAppearance.From(member.Hero),
+        };
 }
+
+public sealed record SessionEquipmentItem(string Type, string Name, string Rarity);
