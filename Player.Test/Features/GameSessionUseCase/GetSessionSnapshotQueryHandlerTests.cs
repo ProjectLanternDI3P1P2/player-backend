@@ -2,6 +2,7 @@ using FluentAssertions;
 using Moq;
 using Player.Application.Features.GameSessionUseCase;
 using Player.Application.Features.GameSessionUseCase.GetSessionSnapshot;
+using Player.Application.Features.HeroUseCase;
 using Player.Domain.Entities;
 using Player.Domain.Enums;
 using Player.Domain.Exceptions;
@@ -33,7 +34,11 @@ public sealed class GetSessionSnapshotQueryHandlerTests
 
         snapshot.SessionId.Should().Be(session.Id);
         snapshot.State.Should().Be("Paused");
-        snapshot.Members.Should().ContainSingle(member => member.Id == heroId);
+        snapshot
+            .Members.Should()
+            .ContainSingle(member => member.Id == heroId)
+            .Which.Appearance.Should()
+            .Be(HeroAppearance.From(session.Members.Single().Hero));
         snapshot.DungeonRunId.Should().Be(runId);
         snapshot.DungeonSeed.Should().Be("A1B2C3D4E5F6G");
         snapshot.CreatedAt.Should().Be(CreatedAt);
