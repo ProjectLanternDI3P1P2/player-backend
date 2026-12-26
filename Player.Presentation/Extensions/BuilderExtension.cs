@@ -4,10 +4,12 @@ using Player.Domain.Services;
 using Player.Presentation.Authentication;
 using Player.Presentation.Configuration;
 using Player.Presentation.Extensions.LogExtension;
+using Player.Presentation.Grpc.Clients;
 using Player.Presentation.Grpc.Interceptors;
 using Player.Presentation.Hubs;
 using Player.Presentation.Hubs.Filters;
 using Player.Presentation.Middleware;
+using Reward.Contracts.V1;
 using Serilog;
 using Serilog.Templates;
 using StackExchange.Redis;
@@ -38,6 +40,18 @@ public static class BuilderExtension
     public static WebApplicationBuilder ConfigureApi(this WebApplicationBuilder builder)
     {
         builder.Services.AddControllers();
+        if (builder.Configuration.GetValue<Uri>("Grpc:Rewards:Address") is { } rewardsAddress)
+        {
+            if (!rewardsAddress.IsAbsoluteUri || rewardsAddress.Scheme is not ("http" or "https"))
+                throw new InvalidOperationException(
+                    "Grpc:Rewards:Address must be an absolute HTTP or HTTPS URI."
+                );
+
+            builder.Services.AddGrpcClient<RewardInventoryService.RewardInventoryServiceClient>(
+                options => options.Address = rewardsAddress
+            );
+        }
+        builder.Services.AddTransient<LobbyEquipmentReader>();
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddOpenApi();
         builder.Services.AddHealthChecks();

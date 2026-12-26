@@ -1,17 +1,21 @@
 using System.Text.Json;
 using FluentAssertions;
+using Grpc.Core;
 using MediatR;
 using Microsoft.AspNetCore.SignalR;
 using Moq;
 using Player.Application.Features.GameSessionUseCase;
 using Player.Application.Features.GameSessionUseCase.CreateSoloLobby;
+using Player.Application.Features.GameSessionUseCase.GetSessionSnapshot;
 using Player.Application.Features.GameSessionUseCase.JoinLobby;
 using Player.Application.Features.GameSessionUseCase.LeaveLobby;
 using Player.Application.Features.MatchmakingUseCase;
 using Player.Application.Features.MatchmakingUseCase.CancelMatchmaking;
 using Player.Application.Features.MatchmakingUseCase.StartMatchmaking;
 using Player.Presentation.Authentication;
+using Player.Presentation.Grpc.Clients;
 using Player.Presentation.Hubs;
+using Reward.Contracts.V1;
 
 namespace Player.Test.Presentation.Hubs;
 
@@ -108,6 +112,153 @@ public sealed class PlayerHubTests
                 ),
             Times.Once
         );
+    }
+
+    [Theory]
+    [InlineData(true, "Lobby", true)]
+    [InlineData(false, "Lobby", false)]
+    [InlineData(true, "Active", false)]
+    public async Task GetSessionSnapshot_OnlyReadsEquipmentForAnOptedInLobby(
+        bool includeEquipment,
+        string state,
+        bool readsEquipment
+    )
+    {
+        Guid playerId = Guid.NewGuid();
+        Guid heroId = Guid.NewGuid();
+        Guid sessionId = Guid.NewGuid();
+        var sender = new Mock<ISender>();
+        sender
+            .Setup(service =>
+                service.Send(
+                    It.Is<GetSessionSnapshotQuery>(query =>
+                        query.PlayerId == playerId && query.SessionId == sessionId
+                    ),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(
+                new GameSessionSnapshot(
+                    sessionId,
+                    playerId,
+                    state,
+                    "Solo",
+                    [new SessionHero(heroId, "Merlin", "mage", 1)],
+                    null,
+                    null,
+                    null,
+                    DateTimeOffset.UnixEpoch,
+                    null,
+                    null,
+                    null,
+                    false
+                )
+            );
+        var player = new Mock<ICurrentPlayerResolver>();
+        player
+            .Setup(resolver =>
+                resolver.ResolveAsync(
+                    It.IsAny<Microsoft.AspNetCore.Http.HttpContext?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(playerId);
+        var context = new Mock<HubCallerContext>();
+        context.SetupGet(value => value.ConnectionId).Returns("connection-1");
+        var groups = new Mock<IGroupManager>();
+
+        var reward = new Mock<RewardInventoryService.RewardInventoryServiceClient>();
+        var blade = new EquippedItem
+        {
+            ItemInstanceId = Guid.NewGuid().ToString(),
+            Type = "TWO_HANDED_SWORD",
+            Name = "Moonblade",
+            Rarity = "RARE",
+        };
+        var reply = new ActiveEquipmentReply
+        {
+            HeroId = heroId.ToString(),
+            Slots =
+            {
+                new ActiveEquipmentSlot { EquippedItem = blade },
+                new ActiveEquipmentSlot { EquippedItem = blade },
+                new ActiveEquipmentSlot(),
+            },
+        };
+        reward
+            .Setup(client =>
+                client.GetActiveEquipmentAsync(
+                    It.Is<GetActiveEquipmentRequest>(request =>
+                        request.HeroId == heroId.ToString()
+                    ),
+                    null,
+                    It.IsAny<DateTime?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(
+                new AsyncUnaryCall<ActiveEquipmentReply>(
+                    Task.FromResult(reply),
+                    Task.FromResult(new Metadata()),
+                    () => Status.DefaultSuccess,
+                    () => new Metadata(),
+                    () => { }
+                )
+            );
+
+        var hub = new PlayerHub(
+            sender.Object,
+            player.Object,
+            new LobbyEquipmentReader(reward.Object)
+        )
+        {
+            Context = context.Object,
+            Groups = groups.Object,
+        };
+        var result = await hub.GetSessionSnapshot(
+            new SessionSnapshotRequest(sessionId, includeEquipment)
+        );
+
+        var equipment = result.Session!.Members.Should().ContainSingle().Which.Equipment;
+        if (readsEquipment)
+            equipment
+                .Should()
+                .ContainSingle()
+                .Which.Should()
+                .Be(new SessionEquipmentItem(blade.Type, blade.Name, blade.Rarity));
+        else
+            equipment.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(StatusCode.NotFound, true)]
+    [InlineData(StatusCode.Unavailable, false)]
+    public async Task LobbyEquipment_SeparatesEmptyInventoryFromRewardsBeingUnavailable(
+        StatusCode status,
+        bool isEmpty
+    )
+    {
+        var reward = new Mock<RewardInventoryService.RewardInventoryServiceClient>();
+        reward
+            .Setup(client =>
+                client.GetActiveEquipmentAsync(
+                    It.IsAny<GetActiveEquipmentRequest>(),
+                    null,
+                    It.IsAny<DateTime?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Throws(new RpcException(new Status(status, "test")));
+        var reader = new LobbyEquipmentReader(reward.Object);
+        var result = await reader.ReadAsync(
+            new SessionHero(Guid.NewGuid(), "Merlin", "mage", 1),
+            TestContext.Current.CancellationToken
+        );
+
+        if (isEmpty)
+            result.Equipment.Should().BeEmpty();
+        else
+            result.Equipment.Should().BeNull();
     }
 
     [Fact]
