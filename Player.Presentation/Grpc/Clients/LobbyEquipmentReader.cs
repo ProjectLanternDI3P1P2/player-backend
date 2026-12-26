@@ -28,16 +28,26 @@ public sealed class LobbyEquipmentReader(
             {
                 Equipment =
                 [
-                    .. reply.Slots.Where(slot => slot.EquippedItem is not null)
+                    .. reply
+                        .Slots.Where(slot => slot.EquippedItem is not null)
                         .Select(slot => slot.EquippedItem)
                         .DistinctBy(item => item.ItemInstanceId)
-                        .Select(item => new SessionEquipmentItem(item.Type, item.Name, item.Rarity)),
+                        .Select(item => new SessionEquipmentItem(
+                            item.Type,
+                            item.Name,
+                            item.Rarity
+                        )),
                 ],
             };
         }
         catch (RpcException exception) when (!cancellationToken.IsCancellationRequested)
         {
-            return exception.StatusCode == StatusCode.NotFound ? hero with { Equipment = [] } : hero;
+            return exception.StatusCode == StatusCode.NotFound
+                ? hero with
+                {
+                    Equipment = [],
+                }
+                : hero;
         }
     }
 }
