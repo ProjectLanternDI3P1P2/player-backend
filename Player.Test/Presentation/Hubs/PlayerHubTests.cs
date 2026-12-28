@@ -174,14 +174,23 @@ public sealed class PlayerHubTests
             Type = "TWO_HANDED_SWORD",
             Name = "Moonblade",
             Rarity = "RARE",
+            Modifiers =
+            {
+                new CombatModifier
+                {
+                    Stat = "ATTACK",
+                    Value = 3,
+                    Type = "FLAT",
+                },
+            },
         };
         var reply = new ActiveEquipmentReply
         {
             HeroId = heroId.ToString(),
             Slots =
             {
-                new ActiveEquipmentSlot { EquippedItem = blade },
-                new ActiveEquipmentSlot { EquippedItem = blade },
+                new ActiveEquipmentSlot { SlotName = "RIGHT_HAND", EquippedItem = blade },
+                new ActiveEquipmentSlot { SlotName = "LEFT_HAND", EquippedItem = blade },
                 new ActiveEquipmentSlot(),
             },
         };
@@ -206,11 +215,8 @@ public sealed class PlayerHubTests
                 )
             );
 
-        var hub = new PlayerHub(
-            sender.Object,
-            player.Object,
-            new LobbyEquipmentReader(reward.Object)
-        )
+        var reader = new LobbyEquipmentReader(reward.Object);
+        var hub = new PlayerHub(sender.Object, player.Object, reader)
         {
             Context = context.Object,
             Groups = groups.Object,
@@ -221,11 +227,17 @@ public sealed class PlayerHubTests
 
         var equipment = result.Session!.Members.Should().ContainSingle().Which.Equipment;
         if (readsEquipment)
+        {
             equipment
                 .Should()
                 .ContainSingle()
                 .Which.Should()
                 .Be(new SessionEquipmentItem(blade.Type, blade.Name, blade.Rarity));
+            var sheet = await reader.ReadSheetAsync(heroId, TestContext.Current.CancellationToken);
+            var item = sheet.Should().ContainSingle().Which;
+            item.EquippedSlots.Select(slot => slot.Name).Should().Equal("RIGHT_HAND", "LEFT_HAND");
+            item.Stats.Should().Equal(new LobbySheetModifier("ATTACK", 3, "FLAT"));
+        }
         else
             equipment.Should().BeNull();
     }
