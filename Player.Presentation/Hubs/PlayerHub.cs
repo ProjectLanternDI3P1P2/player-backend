@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.AspNetCore.Http.Connections.Features;
+using Microsoft.AspNetCore.SignalR;
 using Player.Application.Features.GameSessionUseCase;
 using Player.Application.Features.GameSessionUseCase.AbandonSession;
 using Player.Application.Features.GameSessionUseCase.ChangeSessionHero;
@@ -66,6 +67,36 @@ public sealed class PlayerHub(
         }
         await AddCallerToGroupAsync(GroupName(session.SessionId));
         return SessionCommandAcknowledgement.Approve(session);
+    }
+
+    public async Task RefreshLobbyEquipment(LobbyEquipmentRefreshRequest request)
+    {
+        if (equipment is null)
+            return;
+
+        Guid playerId = await ResolvePlayerIdAsync();
+        GameSessionSnapshot session = await sender.Send(
+            new GetSessionSnapshotQuery(playerId, request.SessionId),
+            Context.ConnectionAborted
+        );
+        if (session.State != "Lobby")
+            return;
+
+        var hero = session.Members.SingleOrDefault(member => member.PlayerId == playerId);
+        if (hero is null)
+            return;
+
+        var updated = await equipment.ReadAsync(hero, Context.ConnectionAborted);
+        if (updated.Equipment is null)
+            return;
+
+        await Clients
+            .OthersInGroup(GroupName(session.SessionId))
+            .SendAsync(
+                nameof(LobbyEquipmentChanged),
+                new LobbyEquipmentChanged(session.SessionId, hero.Id, updated.Equipment),
+                Context.ConnectionAborted
+            );
     }
 
     public async Task<SessionCommandAcknowledgement> StartSession(StartSessionRequest command)
@@ -327,6 +358,14 @@ public sealed record MatchmakingAcknowledgement(bool Accepted, MatchmakingStatus
 public sealed record MatchFound(Guid SessionId);
 
 public sealed record SessionSnapshotRequest(Guid SessionId, bool IncludeEquipment = false);
+
+public sealed record LobbyEquipmentRefreshRequest(Guid SessionId);
+
+public sealed record LobbyEquipmentChanged(
+    Guid SessionId,
+    Guid HeroId,
+    IReadOnlyList<SessionEquipmentItem> Equipment
+);
 
 public sealed record SessionCommandAcknowledgement(bool Accepted, SessionStateChanged? Session)
 {
