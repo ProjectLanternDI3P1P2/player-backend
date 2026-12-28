@@ -26,14 +26,17 @@ public sealed class LobbyEquipmentReader(
         };
     }
 
-    public async Task<IReadOnlyList<LobbySheetItem>?> ReadSheetAsync(
+    public async Task<LobbySheetEquipment?> ReadSheetAsync(
         Guid heroId,
         CancellationToken cancellationToken
     )
     {
         var equipment = await ReadActiveAsync(heroId, cancellationToken);
-        return equipment
-            ?.Slots.Where(slot => slot.EquippedItem is not null)
+        if (equipment is null)
+            return null;
+
+        var items = equipment
+            .Slots.Where(slot => slot.EquippedItem is not null)
             .GroupBy(slot => slot.EquippedItem.ItemInstanceId)
             .Select(slots =>
             {
@@ -53,6 +56,10 @@ public sealed class LobbyEquipmentReader(
                 );
             })
             .ToArray();
+        return new LobbySheetEquipment(
+            items,
+            equipment.HasActiveWeaponBaseDamage ? equipment.ActiveWeaponBaseDamage : null
+        );
     }
 
     private async Task<ActiveEquipmentReply?> ReadActiveAsync(
@@ -75,11 +82,20 @@ public sealed class LobbyEquipmentReader(
         catch (RpcException exception) when (!cancellationToken.IsCancellationRequested)
         {
             return exception.StatusCode == StatusCode.NotFound
-                ? new ActiveEquipmentReply { HeroId = heroId.ToString("D") }
+                ? new ActiveEquipmentReply
+                {
+                    HeroId = heroId.ToString("D"),
+                    ActiveWeaponBaseDamage = 0,
+                }
                 : null;
         }
     }
 }
+
+public sealed record LobbySheetEquipment(
+    IReadOnlyList<LobbySheetItem> Items,
+    int? ActiveWeaponBaseDamage
+);
 
 public sealed record LobbySheetItem(
     string Id,

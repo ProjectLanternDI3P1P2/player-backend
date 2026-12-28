@@ -187,6 +187,7 @@ public sealed class PlayerHubTests
         var reply = new ActiveEquipmentReply
         {
             HeroId = heroId.ToString(),
+            ActiveWeaponBaseDamage = 24,
             Slots =
             {
                 new ActiveEquipmentSlot { SlotName = "RIGHT_HAND", EquippedItem = blade },
@@ -234,9 +235,17 @@ public sealed class PlayerHubTests
                 .Which.Should()
                 .Be(new SessionEquipmentItem(blade.Type, blade.Name, blade.Rarity));
             var sheet = await reader.ReadSheetAsync(heroId, TestContext.Current.CancellationToken);
-            var item = sheet.Should().ContainSingle().Which;
+            var item = sheet!.Items.Should().ContainSingle().Which;
             item.EquippedSlots.Select(slot => slot.Name).Should().Equal("RIGHT_HAND", "LEFT_HAND");
             item.Stats.Should().Equal(new LobbySheetModifier("ATTACK", 3, "FLAT"));
+            sheet.ActiveWeaponBaseDamage.Should().Be(24);
+
+            reply.ClearActiveWeaponBaseDamage();
+            var oldSheet = await reader.ReadSheetAsync(
+                heroId,
+                TestContext.Current.CancellationToken
+            );
+            oldSheet!.ActiveWeaponBaseDamage.Should().BeNull();
         }
         else
             equipment.Should().BeNull();

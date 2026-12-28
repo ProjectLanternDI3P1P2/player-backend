@@ -32,11 +32,14 @@ public sealed class LobbyHeroSheetsController(
             return NotFound();
 
         var equipped = await equipment.ReadSheetAsync(hero.Id, cancellationToken);
-        return Ok(new LobbyHeroSheetResponse(hero, equipped));
+        return Ok(
+            new LobbyHeroSheetResponse(hero, equipped?.Items, equipped?.ActiveWeaponBaseDamage)
+        );
     }
 }
 
 public sealed record LobbyHeroSheetResponse(
     HeroSheet Hero,
-    IReadOnlyList<LobbySheetItem>? Equipment
+    IReadOnlyList<LobbySheetItem>? Equipment,
+    int? ActiveWeaponBaseDamage
 );
