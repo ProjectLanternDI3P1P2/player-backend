@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.17.1](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/v1.17.0...v1.17.1) (2026-12-29)
+
+
+### Fixed
+
+* **deps:** promote stable contracts to main (102dff36c0) ([99f2d0c](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/99f2d0c583cbe332d48630748c457aa7b7163fe5))
+* **deps:** promote stable contracts to main (102dff36c0) ([b14450d](https://github.com/ProjectLanternDI3P1P2/player-backend/commit/b14450d01d70902b3993002736fcf7f9d3945196))
+
 ## [1.17.0](https://github.com/ProjectLanternDI3P1P2/player-backend/compare/v1.16.0...v1.17.0) (2026-12-25)
 
 
