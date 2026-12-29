@@ -275,13 +275,18 @@ public sealed class LobbyCommandsTests
     public async Task Join_AHeroThatLeftBefore_ComesBackOnItsRowNotAsADuplicate()
     {
         GameSessionMember gone = _lobby.Members.Last();
+        gone.JoinedAt = Now.AddMinutes(-10);
         gone.MemberStatus = GameSessionMemberStatus.Left;
         gone.LeftAt = Now.AddMinutes(-5);
         gone.IsReady = true;
+        _lobby.Members.Add(Member(_thirdId, seniority: -1));
 
         GameSessionSnapshot result = await Join(gone.Hero, "K7M2QX");
 
-        result.Members.Should().HaveCount(2);
+        result
+            .Members.Select(member => member.PlayerId)
+            .Should()
+            .Equal(_ownerId, _thirdId, _secondId);
         gone.IsPresent.Should().BeTrue();
         gone.IsReady.Should().BeFalse();
         _repository.Verify(x => x.AddMember(It.IsAny<GameSessionMember>()), Times.Never);
@@ -376,6 +381,7 @@ public sealed class LobbyCommandsTests
 
         result.OwnerPlayerId.Should().Be(_secondId);
         result.Members.Single(member => member.IsOwner).PlayerId.Should().Be(_secondId);
+        result.Members.Select(member => member.PlayerId).Should().Equal(_secondId, _thirdId);
         result.State.Should().Be("Lobby");
         _lobby.CreatorPlayerId.Should().Be(_ownerId, "the creator is history, never rewritten");
     }
@@ -521,7 +527,7 @@ public sealed class LobbyCommandsTests
         GameSessionSnapshot result = await Transfer(_ownerId, _secondId);
 
         result.OwnerPlayerId.Should().Be(_secondId);
-        result.Members.Should().HaveCount(2);
+        result.Members.Select(member => member.PlayerId).Should().Equal(_secondId, _ownerId);
         result.Members.Single(member => member.IsOwner).PlayerId.Should().Be(_secondId);
         _outbox.Should().BeEmpty("nobody joined or left");
     }
@@ -633,6 +639,7 @@ public sealed class LobbyCommandsTests
     public async Task ChangeHero_AMemberChangesItsOwnHeroAndStopsBeingReady()
     {
         GameSessionMember member = _lobby.Members.Single(m => m.Hero.PlayerId == _secondId);
+        _lobby.Members.Add(Member(_thirdId, seniority: 2));
         member.IsReady = true;
         DateTimeOffset seniority = member.JoinedAt;
         Hero other = HeroOf(_secondId);
@@ -652,7 +659,11 @@ public sealed class LobbyCommandsTests
         replacement.HeroId.Should().Be(other.Id);
         replacement.IsReady.Should().BeFalse();
         replacement.JoinedAt.Should().Be(seniority);
-        result.Members.Should().HaveCount(2);
+        result
+            .Members.Select(member => member.PlayerId)
+            .Should()
+            .Equal(_ownerId, _secondId, _thirdId);
+        result.Members[1].Id.Should().Be(other.Id);
         var change = ContextEvents.Read(_outbox.Single(), "P15", _lobby.Id);
         change.GetProperty("game_session_id").GetGuid().Should().Be(_lobby.Id);
         change.GetProperty("previous_hero_id").GetGuid().Should().Be(member.HeroId);

@@ -29,17 +29,26 @@ public sealed record GameSessionSnapshot(
     int MaxMembers = GameSession.MaxMembers
 )
 {
-    public static GameSessionSnapshot From(GameSession session, bool alreadyExists = false) =>
-        new(
+    public static GameSessionSnapshot From(GameSession session, bool alreadyExists = false)
+    {
+        // An open session lists who is there; a closed one keeps everyone it ever held.
+        var members = session.Members.Where(member =>
+            member.IsPresent || session.Status.IsTerminal()
+        );
+        if (session.Status == GameSessionStatus.Lobby)
+        {
+            members = members
+                .OrderByDescending(member => member.Hero.PlayerId == session.OwnerPlayerId)
+                .ThenBy(member => member.JoinedAt)
+                .ThenBy(member => member.HeroId);
+        }
+
+        return new(
             session.Id,
             session.CreatorPlayerId,
             session.Status.ToString(),
             session.Mode,
-            // An open session lists who is there; a closed one keeps everyone it ever held.
-            session
-                .Members.Where(member => member.IsPresent || session.Status.IsTerminal())
-                .Select(member => SessionHero.From(member, session.OwnerPlayerId))
-                .ToArray(),
+            members.Select(member => SessionHero.From(member, session.OwnerPlayerId)).ToArray(),
             session.DungeonRunId,
             session.DungeonSeed,
             session.TerminationReason,
@@ -52,6 +61,7 @@ public sealed record GameSessionSnapshot(
             session.OwnerPlayerId,
             session.InviteCode
         );
+    }
 }
 
 public sealed record SessionHero(

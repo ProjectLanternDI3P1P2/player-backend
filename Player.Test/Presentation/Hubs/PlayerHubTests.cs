@@ -174,14 +174,24 @@ public sealed class PlayerHubTests
             Type = "TWO_HANDED_SWORD",
             Name = "Moonblade",
             Rarity = "RARE",
+            Modifiers =
+            {
+                new CombatModifier
+                {
+                    Stat = "ATTACK",
+                    Value = 3,
+                    Type = "FLAT",
+                },
+            },
         };
         var reply = new ActiveEquipmentReply
         {
             HeroId = heroId.ToString(),
+            ActiveWeaponBaseDamage = 24,
             Slots =
             {
-                new ActiveEquipmentSlot { EquippedItem = blade },
-                new ActiveEquipmentSlot { EquippedItem = blade },
+                new ActiveEquipmentSlot { SlotName = "RIGHT_HAND", EquippedItem = blade },
+                new ActiveEquipmentSlot { SlotName = "LEFT_HAND", EquippedItem = blade },
                 new ActiveEquipmentSlot(),
             },
         };
@@ -206,11 +216,8 @@ public sealed class PlayerHubTests
                 )
             );
 
-        var hub = new PlayerHub(
-            sender.Object,
-            player.Object,
-            new LobbyEquipmentReader(reward.Object)
-        )
+        var reader = new LobbyEquipmentReader(reward.Object);
+        var hub = new PlayerHub(sender.Object, player.Object, reader)
         {
             Context = context.Object,
             Groups = groups.Object,
@@ -221,13 +228,171 @@ public sealed class PlayerHubTests
 
         var equipment = result.Session!.Members.Should().ContainSingle().Which.Equipment;
         if (readsEquipment)
+        {
             equipment
                 .Should()
                 .ContainSingle()
                 .Which.Should()
                 .Be(new SessionEquipmentItem(blade.Type, blade.Name, blade.Rarity));
+            var sheet = await reader.ReadSheetAsync(heroId, TestContext.Current.CancellationToken);
+            var item = sheet!.Items.Should().ContainSingle().Which;
+            item.EquippedSlots.Select(slot => slot.Name).Should().Equal("RIGHT_HAND", "LEFT_HAND");
+            item.Stats.Should().Equal(new LobbySheetModifier("ATTACK", 3, "FLAT"));
+            sheet.ActiveWeaponBaseDamage.Should().Be(24);
+
+            reply.ClearActiveWeaponBaseDamage();
+            var oldSheet = await reader.ReadSheetAsync(
+                heroId,
+                TestContext.Current.CancellationToken
+            );
+            oldSheet!.ActiveWeaponBaseDamage.Should().BeNull();
+        }
         else
             equipment.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Lobby", true, true)]
+    [InlineData("Lobby", false, false)]
+    [InlineData("Active", true, false)]
+    public async Task RefreshLobbyEquipment_OnlyBroadcastsTheCallersHeroInAWaitingLobby(
+        string state,
+        bool isMember,
+        bool broadcasts
+    )
+    {
+        var callerId = Guid.NewGuid();
+        var heroId = Guid.NewGuid();
+        var sessionId = Guid.NewGuid();
+        var member = new SessionHero(heroId, "Merlin", "mage", 1, PlayerId: callerId);
+        var other = new SessionHero(
+            Guid.NewGuid(),
+            "Aldric",
+            "warrior",
+            1,
+            PlayerId: Guid.NewGuid()
+        );
+        var snapshot = new GameSessionSnapshot(
+            sessionId,
+            other.PlayerId,
+            state,
+            "Solo",
+            isMember ? [other, member] : [other],
+            null,
+            null,
+            null,
+            DateTimeOffset.UnixEpoch,
+            null,
+            null,
+            null,
+            false
+        );
+        var sender = new Mock<ISender>();
+        sender
+            .Setup(bus =>
+                bus.Send(
+                    new GetSessionSnapshotQuery(callerId, sessionId),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(snapshot);
+        var player = new Mock<ICurrentPlayerResolver>();
+        player
+            .Setup(resolver => resolver.ResolveAsync(null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(callerId);
+
+        var reward = new Mock<RewardInventoryService.RewardInventoryServiceClient>();
+        var reply = new ActiveEquipmentReply
+        {
+            HeroId = heroId.ToString(),
+            Slots =
+            {
+                new ActiveEquipmentSlot
+                {
+                    EquippedItem = new EquippedItem
+                    {
+                        ItemInstanceId = Guid.NewGuid().ToString(),
+                        Type = "SWORD",
+                        Name = "Moonblade",
+                        Rarity = "RARE",
+                    },
+                },
+            },
+        };
+        reward
+            .Setup(client =>
+                client.GetActiveEquipmentAsync(
+                    It.Is<GetActiveEquipmentRequest>(request =>
+                        request.HeroId == heroId.ToString()
+                    ),
+                    null,
+                    It.IsAny<DateTime?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(
+                new AsyncUnaryCall<ActiveEquipmentReply>(
+                    Task.FromResult(reply),
+                    Task.FromResult(new Metadata()),
+                    () => Status.DefaultSuccess,
+                    () => new Metadata(),
+                    () => { }
+                )
+            );
+
+        var others = new Mock<IClientProxy>();
+        var clients = new Mock<IHubCallerClients>();
+        clients.Setup(value => value.OthersInGroup($"session:{sessionId}")).Returns(others.Object);
+        var hub = new PlayerHub(
+            sender.Object,
+            player.Object,
+            new LobbyEquipmentReader(reward.Object)
+        )
+        {
+            Context = new Mock<HubCallerContext>().Object,
+            Clients = clients.Object,
+        };
+
+        await hub.RefreshLobbyEquipment(new LobbyEquipmentRefreshRequest(sessionId));
+
+        if (!broadcasts)
+        {
+            reward.VerifyNoOtherCalls();
+            clients.VerifyNoOtherCalls();
+            return;
+        }
+
+        others.Verify(
+            proxy =>
+                proxy.SendCoreAsync(
+                    nameof(LobbyEquipmentChanged),
+                    It.Is<object?[]>(args =>
+                        args.Length == 1
+                        && args[0] is LobbyEquipmentChanged
+                        && ((LobbyEquipmentChanged)args[0]!).SessionId == sessionId
+                        && ((LobbyEquipmentChanged)args[0]!).HeroId == heroId
+                        && ((LobbyEquipmentChanged)args[0]!).Equipment.Single().Name == "Moonblade"
+                    ),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+
+        reply.Slots.Clear();
+        await hub.RefreshLobbyEquipment(new LobbyEquipmentRefreshRequest(sessionId));
+        others.Verify(
+            proxy =>
+                proxy.SendCoreAsync(
+                    nameof(LobbyEquipmentChanged),
+                    It.Is<object?[]>(args =>
+                        args.Length == 1
+                        && args[0] is LobbyEquipmentChanged
+                        && ((LobbyEquipmentChanged)args[0]!).Equipment.Count == 0
+                    ),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
     }
 
     [Theory]
