@@ -173,6 +173,7 @@ public sealed class PlayerHubTests
             ItemInstanceId = Guid.NewGuid().ToString(),
             Type = "TWO_HANDED_SWORD",
             Name = "Moonblade",
+            VisualKey = "twinblade",
             Rarity = "RARE",
             Modifiers =
             {
@@ -233,10 +234,16 @@ public sealed class PlayerHubTests
                 .Should()
                 .ContainSingle()
                 .Which.Should()
-                .Be(new SessionEquipmentItem(blade.Type, blade.Name, blade.Rarity));
+                .Be(
+                    new SessionEquipmentItem(blade.Type, blade.Name, blade.Rarity)
+                    {
+                        VisualKey = blade.VisualKey,
+                    }
+                );
             var sheet = await reader.ReadSheetAsync(heroId, TestContext.Current.CancellationToken);
             var item = sheet!.Items.Should().ContainSingle().Which;
             item.EquippedSlots.Select(slot => slot.Name).Should().Equal("RIGHT_HAND", "LEFT_HAND");
+            item.VisualKey.Should().Be(blade.VisualKey);
             item.Stats.Should().Equal(new LobbySheetModifier("ATTACK", 3, "FLAT"));
             sheet.ActiveWeaponBaseDamage.Should().Be(24);
 
@@ -314,6 +321,7 @@ public sealed class PlayerHubTests
                         ItemInstanceId = Guid.NewGuid().ToString(),
                         Type = "SWORD",
                         Name = "Moonblade",
+                        VisualKey = "twinblade",
                         Rarity = "RARE",
                     },
                 },
