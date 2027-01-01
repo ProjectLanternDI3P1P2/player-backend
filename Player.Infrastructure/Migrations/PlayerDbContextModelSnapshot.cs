@@ -227,6 +227,30 @@ namespace Player.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("agility");
 
+                    b.Property<int>("AllocatedAgility")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("allocated_agility");
+
+                    b.Property<int>("AllocatedEndurance")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("allocated_endurance");
+
+                    b.Property<int>("AllocatedIntelligence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("allocated_intelligence");
+
+                    b.Property<int>("AllocatedStrength")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("allocated_strength");
+
                     b.Property<string>("ClassCode")
                         .IsRequired()
                         .HasMaxLength(50)

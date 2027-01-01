@@ -25,6 +25,22 @@ public sealed class HeroConfiguration : IEntityTypeConfiguration<Hero>
         builder.Property(x => x.Endurance).HasColumnName("endurance");
         builder.Property(x => x.Agility).HasColumnName("agility");
         builder.Property(x => x.Intelligence).HasColumnName("intelligence");
+        builder
+            .Property(x => x.AllocatedStrength)
+            .HasColumnName("allocated_strength")
+            .HasDefaultValue(0);
+        builder
+            .Property(x => x.AllocatedEndurance)
+            .HasColumnName("allocated_endurance")
+            .HasDefaultValue(0);
+        builder
+            .Property(x => x.AllocatedAgility)
+            .HasColumnName("allocated_agility")
+            .HasDefaultValue(0);
+        builder
+            .Property(x => x.AllocatedIntelligence)
+            .HasColumnName("allocated_intelligence")
+            .HasDefaultValue(0);
         builder.Property(x => x.Gender).HasColumnName("gender").HasMaxLength(20);
         builder.Property(x => x.SkinTone).HasColumnName("skin_tone");
         builder.Property(x => x.HairStyle).HasColumnName("hair_style").HasMaxLength(20);

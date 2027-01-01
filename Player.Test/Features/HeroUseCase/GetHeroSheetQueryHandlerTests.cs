@@ -75,7 +75,10 @@ public sealed class GetHeroSheetQueryHandlerTests
                         new HeroAbility("warrior-guard", "Guard", "Self"),
                         new HeroAbility("warrior-strike", "Strike", "SingleEnemy"),
                     ],
-                    HeroAppearance.Default
+                    HeroAppearance.Default,
+                    PointBudget: 6,
+                    Allocated: new(0, 0, 0, 0),
+                    AttributePower: new(12, 3, 5, 2)
                 )
             );
     }

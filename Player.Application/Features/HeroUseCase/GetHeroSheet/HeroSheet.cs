@@ -13,7 +13,10 @@ public sealed record HeroSheet(
     int Speed,
     IReadOnlyList<HeroAbility> Abilities,
     HeroAppearance Appearance,
-    int DungeonLevel = 1
+    int DungeonLevel = 1,
+    int PointBudget = 0,
+    Player.Domain.Services.AttributePoints? Allocated = null,
+    Player.Domain.Services.AttributePoints? AttributePower = null
 );
 
 public sealed record HeroAttributes(int Strength, int Endurance, int Agility, int Intelligence);

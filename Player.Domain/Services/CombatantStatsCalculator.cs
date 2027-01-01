@@ -38,11 +38,16 @@ public static class CombatantStatsCalculator
         decimal growth = 1 + (GrowthPerLevel * Math.Max(0, hero.Level - 1));
 
         return new CombatantStats(
-            Grow(maxHp, growth),
-            Grow(maxMana, growth),
-            Grow(Math.Max(0, attack), growth),
+            Grow(maxHp, growth) + hero.AllocatedEndurance * HealthPerEndurance,
+            Grow(maxMana, growth) + hero.AllocatedIntelligence * ManaPerIntelligence,
+            Grow(Math.Max(0, attack), growth)
+                + (
+                    IntelligenceClasses.Contains(hero.ClassCode)
+                        ? hero.AllocatedIntelligence
+                        : hero.AllocatedStrength
+                ),
             Defense: 0, // heroes have no defense attribute; field kept for the Combat contract
-            Grow(Math.Max(0, hero.Agility), growth)
+            Grow(Math.Max(0, hero.Agility), growth) + hero.AllocatedAgility
         );
     }
 

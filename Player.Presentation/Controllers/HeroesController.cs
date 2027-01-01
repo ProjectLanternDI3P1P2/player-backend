@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Player.Application.Features.GameSessionUseCase;
 using Player.Application.Features.HeroUseCase;
+using Player.Application.Features.HeroUseCase.AllocateAttributes;
 using Player.Application.Features.HeroUseCase.CreateHero;
 using Player.Application.Features.HeroUseCase.DeleteHero;
 using Player.Application.Features.HeroUseCase.DeselectHero;
@@ -11,6 +12,7 @@ using Player.Application.Features.HeroUseCase.ListHeroes;
 using Player.Application.Features.HeroUseCase.RenameHero;
 using Player.Application.Features.HeroUseCase.SelectHero;
 using Player.Domain.Entities;
+using Player.Domain.Services;
 using Player.Presentation.Authentication;
 using Player.Presentation.DTO;
 using Player.Presentation.Hubs;
@@ -76,6 +78,21 @@ public sealed class HeroesController(
         return result.AlreadyExists
             ? Ok(result)
             : Created($"/api/player/v1/me/heroes/{result.Id}", result);
+    }
+
+    [HttpPut("{heroId:guid}/attributes")]
+    public async Task<IActionResult> AllocateAttributesAsync(
+        Guid heroId,
+        [FromBody] AttributePoints allocation,
+        CancellationToken cancellationToken
+    )
+    {
+        var playerId = await ResolvePlayerIdAsync(cancellationToken);
+        await sender.Send(
+            new AllocateAttributesCommand(playerId, heroId, allocation),
+            cancellationToken
+        );
+        return NoContent();
     }
 
     [HttpPut("{heroId:guid}/name")]

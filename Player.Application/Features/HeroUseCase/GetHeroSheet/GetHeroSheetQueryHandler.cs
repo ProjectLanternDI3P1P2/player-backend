@@ -37,13 +37,14 @@ public sealed class GetHeroSheetQueryHandler(IHeroRepository repository)
         }
 
         CombatantStats stats = CombatantStatsCalculator.Calculate(hero, hero.HeroClass);
+        var total = AttributePoints.Total(hero);
         return new HeroSheet(
             hero.Id,
             hero.Name,
             hero.ClassCode,
             hero.Level,
             hero.CreatedAt,
-            new HeroAttributes(hero.Strength, hero.Endurance, hero.Agility, hero.Intelligence),
+            new HeroAttributes(total.Strength, total.Endurance, total.Agility, total.Intelligence),
             stats.MaxHp,
             stats.MaxMana,
             stats.Attack,
@@ -56,7 +57,10 @@ public sealed class GetHeroSheetQueryHandler(IHeroRepository repository)
                 ))
                 .ToList(),
             HeroAppearance.From(hero),
-            hero.DungeonLevel
+            hero.DungeonLevel,
+            AttributePoints.Budget(hero),
+            AttributePoints.Spent(hero),
+            AttributePoints.Power(hero)
         );
     }
 }
