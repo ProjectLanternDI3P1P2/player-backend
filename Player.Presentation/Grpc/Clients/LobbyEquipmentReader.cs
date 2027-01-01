@@ -59,6 +59,7 @@ public sealed class LobbyEquipmentReader(
                 )
                 {
                     VisualKey = item.VisualKey,
+                    Scaling = item.Scaling,
                 };
             })
             .ToArray();
@@ -112,6 +113,7 @@ public sealed record LobbySheetItem(
     IReadOnlyList<LobbySheetModifier> Stats
 )
 {
+    public Reward.Contracts.V1.WeaponScaling? Scaling { get; init; }
     public string VisualKey { get; init; } = string.Empty;
 }
 
