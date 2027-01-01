@@ -12,6 +12,76 @@ namespace Player.Test.Integration.Players;
 public sealed class GetHeroSheetIntegrationTests(PlayerEndpointFixture fixture)
 {
     [Fact]
+    public async Task Allocate_UsesOnlyTheOwnedBudgetAndResetsWithoutRewritingBaseStats()
+    {
+        Guid playerId = Guid.NewGuid(),
+            heroId = Guid.NewGuid();
+        var token = TestContext.Current.CancellationToken;
+        await fixture.SeedAsync(context => SeedAsync(context, playerId, heroId));
+        string path = $"/api/player/v1/me/heroes/{heroId}";
+        using var http = fixture.HttpClient;
+        var allocation = new
+        {
+            strength = 2,
+            agility = 1,
+            intelligence = 1,
+            endurance = 2,
+        };
+        foreach (int strength in new[] { -1, 7, int.MaxValue })
+        {
+            using var refused = await http.PutAsJsonAsync(
+                path + "/attributes",
+                allocation with
+                {
+                    strength = strength,
+                },
+                token
+            );
+            refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        }
+        for (int i = 0; i < 2; i++)
+        {
+            using var saved = await http.PutAsJsonAsync(path + "/attributes", allocation, token);
+            saved.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+        var result = await http.GetFromJsonAsync<HeroSheetResponse>(path, token);
+        result!.Attributes.Should().Be(new AttributesResponse(12, 5, 5, 3));
+        result.MaximumHealth.Should().Be(113);
+        result.MaximumMana.Should().Be(11);
+        using var channel = fixture.CreateGrpcChannel();
+        var snapshot = await new PlayerHeroService.PlayerHeroServiceClient(
+            channel
+        ).GetCombatantSnapshotAsync(
+            new GetCombatantSnapshotRequest { HeroId = heroId.ToString() },
+            cancellationToken: token
+        );
+        snapshot.Strength.Should().Be(14);
+        snapshot.MaxHp.Should().Be(result.MaximumHealth);
+        using var reset = await http.PutAsJsonAsync(
+            path + "/attributes",
+            new
+            {
+                strength = 0,
+                agility = 0,
+                intelligence = 0,
+                endurance = 0,
+            },
+            token
+        );
+        reset.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await http.GetFromJsonAsync<HeroSheetResponse>(path, token))!
+            .Attributes.Should()
+            .Be(new AttributesResponse(10, 3, 4, 2));
+        fixture.AuthenticateAs(Guid.NewGuid());
+        using var other = await fixture.HttpClient.PutAsJsonAsync(
+            path + "/attributes",
+            allocation,
+            token
+        );
+        other.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task GetSheet_WhenHeroIsOwned_ReturnsOnlyThePlayerOwnedSheet()
     {
         Guid playerId = Guid.NewGuid();

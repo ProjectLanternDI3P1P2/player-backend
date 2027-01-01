@@ -49,12 +49,27 @@ Values are never negative; `max_hp` is at least 1. The hero sheet (`maximumHealt
 `maximumMana`, `attack`, `speed`) and the hero list (`maximumHealth`) use the same
 calculator, so they always match the snapshot.
 
+## Attribute points and equipped weapons
+
+The formulas above use the starting attributes. Each level above 1 grants two
+points, including levels earned before V1. Only the owner can replace the four
+allocations through `PUT /api/player/v1/me/heroes/{heroId}/attributes`. A pending,
+active or paused run locks the allocation. Resetting sends four zeros.
+
+After level growth, each allocated point grants 6 HP for endurance, 3 mana for
+intelligence, 1 speed for agility or 1 base attack for the class's attack stat.
+The snapshot also carries the four independent weapon inputs. Each is the starting
+attribute multiplied by `1 + 0.05 × (level − 1)`, rounded half up, plus its allocation.
+Combat applies gear bonuses and uses the weapon coefficients on these inputs.
+Class attack remains the fallback for an unarmed hero and older snapshots.
+
 ## Abilities
 
 Active hero skills whose `RequiredLevel <= Level`, ordered by code. Each skill carries
 `mana_cost` and `power` (`skill.mana_cost`, `skill.power`): `power` is a percentage of the
-caster's attack for an offensive ability, or of the target's maximum hit points for a
-healing one.
+caster's physical attack for a warrior strike, spell power for a mage or shaman
+spell, or the target's maximum hit points for a healing ability. Physical weapon
+damage never contributes to spell power.
 
 | Skill | Mana cost | Power |
 | --- | --- | --- |

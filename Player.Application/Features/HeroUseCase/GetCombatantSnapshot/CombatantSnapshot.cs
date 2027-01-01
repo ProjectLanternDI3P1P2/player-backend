@@ -12,7 +12,7 @@ public sealed record CombatantSnapshot(
     int Defense,
     int Speed,
     IReadOnlyList<CombatantAbilitySnapshot> Abilities,
-    HeroAppearance Appearance
+    HeroAppearance Appearance, Player.Domain.Services.AttributePoints? Power = null
 );
 
 public sealed record CombatantAbilitySnapshot(

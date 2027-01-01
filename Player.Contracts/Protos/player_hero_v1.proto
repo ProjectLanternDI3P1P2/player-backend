@@ -82,6 +82,11 @@ message CombatantSnapshotReply {
 
   // Same cosmetic codes as GetHeroAppearance: consumers render them, never an image.
   HeroAppearanceReply appearance = 13;
+  // Attribute power after natural growth and manual allocation, before equipment.
+  optional int32 strength = 14;
+  int32 agility = 15;
+  int32 intelligence = 16;
+  int32 endurance = 17;
 }
 
 message CombatantAbility {

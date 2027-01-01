@@ -54,7 +54,8 @@ public sealed class GetCombatantSnapshotQueryHandler(IHeroRepository repository,
             stats.Defense,
             stats.Speed,
             abilities,
-            HeroAppearance.From(hero)
+            HeroAppearance.From(hero),
+            AttributePoints.Power(hero)
         );
     }
 }

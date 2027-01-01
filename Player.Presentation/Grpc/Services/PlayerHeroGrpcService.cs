@@ -55,6 +55,13 @@ public sealed class PlayerHeroGrpcService(ISender sender) : PlayerHeroService.Pl
             Speed = snapshot.Speed,
             Appearance = ToReply(snapshot.HeroId, snapshot.Appearance),
         };
+        if (snapshot.Power is { } power)
+        {
+            reply.Strength = power.Strength;
+            reply.Agility = power.Agility;
+            reply.Intelligence = power.Intelligence;
+            reply.Endurance = power.Endurance;
+        }
         foreach (CombatantAbilitySnapshot ability in snapshot.Abilities)
         {
             reply.Abilities.Add(
