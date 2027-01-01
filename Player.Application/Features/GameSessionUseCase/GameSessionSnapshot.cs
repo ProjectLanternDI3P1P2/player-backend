@@ -94,4 +94,7 @@ public sealed record SessionHero(
         };
 }
 
-public sealed record SessionEquipmentItem(string Type, string Name, string Rarity);
+public sealed record SessionEquipmentItem(string Type, string Name, string Rarity)
+{
+    public string VisualKey { get; init; } = string.Empty;
+}

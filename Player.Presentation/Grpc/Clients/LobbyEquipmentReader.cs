@@ -21,7 +21,10 @@ public sealed class LobbyEquipmentReader(
                 .Slots.Where(slot => slot.EquippedItem is not null)
                 .Select(slot => slot.EquippedItem)
                 .DistinctBy(item => item.ItemInstanceId)
-                .Select(item => new SessionEquipmentItem(item.Type, item.Name, item.Rarity))
+                .Select(item => new SessionEquipmentItem(item.Type, item.Name, item.Rarity)
+                {
+                    VisualKey = item.VisualKey,
+                })
                 .ToArray(),
         };
     }
@@ -53,7 +56,10 @@ public sealed class LobbyEquipmentReader(
                             modifier.Type
                         ))
                         .ToArray()
-                );
+                )
+                {
+                    VisualKey = item.VisualKey,
+                };
             })
             .ToArray();
         return new LobbySheetEquipment(
@@ -104,7 +110,10 @@ public sealed record LobbySheetItem(
     string Rarity,
     IReadOnlyList<LobbySheetSlot> EquippedSlots,
     IReadOnlyList<LobbySheetModifier> Stats
-);
+)
+{
+    public string VisualKey { get; init; } = string.Empty;
+}
 
 public sealed record LobbySheetSlot(string Id, string Name);
 
