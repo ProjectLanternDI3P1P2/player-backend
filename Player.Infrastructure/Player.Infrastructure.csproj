@@ -45,6 +45,6 @@
   </ItemGroup>
 
   <ItemGroup Label="LanternContracts">
-    <PackageReference Include="Dungeon.Contracts" Version="[14.0.0]" />
+    <PackageReference Include="Dungeon.Contracts" Version="[14.1.0]" />
   </ItemGroup>
 </Project>
